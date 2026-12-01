@@ -3,23 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#14141b">
+<meta name="theme-color" content="#f6f1e7">
 <title>Эрудит</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; }
   body {
-    background: #14141b; color: #e8e6f0; min-height: 100vh;
+    background: #f6f1e7; color: #3d3a33; min-height: 100vh;
     font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
     display: flex; flex-direction: column; align-items: center;
   }
   button {
-    font: inherit; border: 0; border-radius: 10px; cursor: pointer;
-    background: #2c2c3a; color: #e8e6f0; padding: 10px 14px;
+    font: inherit; border: 0; border-radius: 12px; cursor: pointer;
+    background: #e7dfd0; color: #4a463c; padding: 10px 14px;
+    box-shadow: 0 1px 2px rgba(90, 70, 40, 0.18);
   }
   button:active { transform: scale(0.97); }
-  button.primary { background: #3f7d4e; font-weight: 600; }
-  button.danger { background: #6e3030; }
+  button.primary { background: #7d9b76; color: #fdfbf5; font-weight: 600; }
+  button.danger { background: #cf9273; color: #fdfbf5; }
   button:disabled { opacity: 0.4; }
 
   /* ---------- стартовый экран ---------- */
@@ -27,62 +28,80 @@
     max-width: 420px; width: 100%; min-height: 100vh;
     display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 24px;
   }
-  #setup h1 { text-align: center; font-size: 34px; margin: 0 0 4px; }
-  #setup .sub { text-align: center; color: #9a97ad; margin: 0; }
+  #setup h1 { text-align: center; font-size: 34px; margin: 0 0 4px; color: #4a463c; }
+  #setup .sub { text-align: center; color: #8b8375; margin: 0; }
   .picker { display: flex; align-items: center; gap: 10px; }
   .picker .label { flex: 1; font-size: 17px; }
   .picker button { width: 52px; height: 44px; font-size: 19px; }
   .picker .val { width: 34px; text-align: center; font-size: 21px; font-weight: 600; }
   #startBtn { height: 54px; font-size: 19px; }
-  .hint { color: #9a97ad; font-size: 13px; text-align: center; margin: 0; }
-  .warn { color: #d8a24a; font-size: 13px; text-align: center; margin: 0; }
+  .hint { color: #8b8375; font-size: 13px; text-align: center; margin: 0; }
+  .warn { color: #a8742f; font-size: 13px; text-align: center; margin: 0; }
+  .ver { color: #b0a790; font-size: 12px; }
+  #verBig { text-align: center; margin: 0; }
 
   /* ---------- игровой экран ---------- */
   #game { width: 100%; max-width: 560px; padding: 6px 8px 12px; display: flex; flex-direction: column; gap: 8px; }
-  #topline { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #9a97ad; padding: 0 2px; }
+  #topline { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #8b8375; padding: 0 2px; gap: 8px; }
   #scorebar { display: flex; gap: 6px; flex-wrap: wrap; }
-  .chip { background: #23232e; border: 2px solid transparent; border-radius: 10px; padding: 4px 9px; font-size: 13px; }
-  .chip.active { border-color: #3f7d4e; }
+  .chip { background: #ede6d5; border: 2px solid transparent; border-radius: 12px; padding: 4px 9px; font-size: 13px; color: #4a463c; }
+  .chip.active { border-color: #7d9b76; }
   .chip .sc { font-weight: 700; margin-left: 4px; }
 
   #boardwrap { display: flex; justify-content: center; }
   #board {
-    display: grid; grid-template-columns: repeat(15, 1fr);
-    width: min(96vw, 56vh, 520px); aspect-ratio: 1; gap: 1px;
-    background: #0c0c12; border-radius: 8px; overflow: hidden;
-    border: 2px solid #3a3a4c;
+    display: grid;
+    grid-template-columns: repeat(15, 1fr);
+    grid-template-rows: repeat(15, 1fr);
+    width: min(96vw, 54vh, 520px); aspect-ratio: 1; gap: 1px;
+    background: #cdbfa2; border-radius: 10px; overflow: hidden;
+    border: 3px solid #b3a486; padding: 0;
   }
   .cell {
-    position: relative; background: #23232e; display: flex; align-items: center; justify-content: center;
-    font-weight: 700; font-size: clamp(9px, 2.6vmin, 20px); user-select: none; color: #17171f;
+    position: relative; background: #efe8d6; display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: clamp(9px, 2.6vmin, 20px); user-select: none; color: #8b8375;
+    overflow: hidden;
   }
-  .cell span.lbl { position: absolute; right: 1px; bottom: 0; font-size: clamp(5px, 1.1vmin, 9px); font-weight: 600; opacity: 0.85; }
-  .cell.tw { background: #b23a3a; }
-  .cell.dw { background: #cf7f5e; }
-  .cell.tl { background: #2f6f9f; }
-  .cell.dl { background: #4d8fb8; }
-  .cell.center { background: #8a6d3b; }
-  .cell.filled { background: #f2e3bd; color: #221c10; box-shadow: inset 0 0 0 1px #00000022; }
-  .cell.filled.blank { color: #7a6a45; }
-  .cell.pending { background: #b6e3a0; }
-  .cell.lastmove { box-shadow: inset 0 0 0 2px #3f7d4e; }
+  .cell span.lbl { position: absolute; right: 1px; bottom: 0; font-size: clamp(5px, 1.1vmin, 9px); font-weight: 600; opacity: 0.8; color: #5d564a; }
+  .cell.tw { background: #e2a08e; }
+  .cell.dw { background: #eec9a3; }
+  .cell.tl { background: #a3c2d6; }
+  .cell.dl { background: #c4dae6; }
+  .cell.center { background: #d9c98f; color: #6b5d33; }
+  /* фишка на поле — та же «косточка», что и в руке */
+  .cell.filled {
+    background: linear-gradient(180deg, #fbf6ea, #ede3cb);
+    color: #3d352a; border-radius: 4px;
+    box-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 0 #d9cdb0, 0 1px 2px rgba(90,70,40,0.25);
+  }
+  .cell.filled.blank { color: #9a8f78; }
+  .cell.pending { background: #d3e4bd; border-radius: 4px; }
+  .cell.lastmove { box-shadow: inset 0 0 0 2px #7d9b76; }
 
-  #msg { min-height: 20px; font-size: 14px; text-align: center; color: #c9c6da; }
+  #msg { min-height: 20px; font-size: 14px; text-align: center; color: #6b665a; }
   #preview { min-height: 22px; font-size: 14px; text-align: center; }
-  #preview .err { color: #e07a7a; }
-  #preview .ok { color: #8fd08f; }
+  #preview .err { color: #b05f4e; }
+  #preview .ok { color: #5d7f57; }
 
-  #rack { display: flex; justify-content: center; gap: 6px; padding: 4px 0 2px; min-height: 58px; align-items: center; }
+  /* рука: размер фишки = размер клетки поля */
+  #rack {
+    display: flex; justify-content: center; gap: 6px; padding: 4px 0 2px;
+    min-height: calc(min(96vw, 54vh, 520px) / 15 + 14px); align-items: center;
+  }
   .tile {
-    width: 46px; height: 50px; border-radius: 8px; background: #f2e3bd; color: #221c10;
+    width: calc(min(96vw, 54vh, 520px) / 15 - 4px); height: calc(min(96vw, 54vh, 520px) / 15 - 4px);
+    border-radius: 5px;
+    background: linear-gradient(180deg, #fbf6ea, #ede3cb); color: #3d352a;
+    border: 1px solid #d8cdb0;
+    box-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 0 #d9cdb0, 0 2px 3px rgba(90, 70, 40, 0.25);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    font-weight: 700; font-size: 22px; user-select: none; transition: transform 0.08s;
+    font-weight: 700; font-size: clamp(12px, 3.2vmin, 24px); user-select: none; transition: transform 0.08s;
     position: relative;
   }
-  .tile small { position: absolute; right: 4px; bottom: 3px; font-size: 10px; font-weight: 600; color: #7a6a45; }
-  .tile.sel { transform: translateY(-6px); box-shadow: 0 4px 10px #00000066, 0 0 0 2px #f2e3bd; }
-  .tile.swap-sel { box-shadow: 0 0 0 2px #d8a24a; transform: translateY(-4px); }
-  .tile.masked { background: #2c2c3a; color: #2c2c3a; }
+  .tile small { position: absolute; right: 8%; bottom: 6%; font-size: clamp(7px, 1.4vmin, 11px); font-weight: 600; color: #9a8f78; }
+  .tile.sel { transform: translateY(-6px); box-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 0 #d9cdb0, 0 4px 8px rgba(90,70,40,0.35), 0 0 0 2px #7d9b76; }
+  .tile.swap-sel { transform: translateY(-4px); box-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 0 #d9cdb0, 0 3px 6px rgba(90,70,40,0.3), 0 0 0 2px #d9a75f; }
+  .tile.masked { background: #d8cfbc; box-shadow: inset 0 1px 3px rgba(90,70,40,0.25); border-color: #c6bba2; color: #d8cfbc; }
 
   #controls { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
   #controls button { font-size: 14px; padding: 10px 12px; }
@@ -90,23 +109,23 @@
   #swapbar.show { display: flex; }
 
   .overlay {
-    position: fixed; inset: 0; background: #14141bee; z-index: 20;
+    position: fixed; inset: 0; background: #f6f1e7f0; z-index: 20;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center;
   }
-  .overlay h2 { margin: 0; font-size: 24px; }
+  .overlay h2 { margin: 0; font-size: 24px; color: #4a463c; }
   .overlay .big { font-size: 19px; }
   #curtain button, #endOverlay button { height: 50px; font-size: 17px; padding: 0 24px; }
 
-  #jokerDlg { border: 0; border-radius: 14px; background: #23232e; color: #e8e6f0; padding: 16px; max-width: 320px; }
-  #jokerDlg::backdrop { background: #000000aa; }
+  #jokerDlg { border: 0; border-radius: 14px; background: #f6f1e7; color: #3d3a33; padding: 16px; max-width: 320px; box-shadow: 0 8px 30px rgba(60,50,30,0.25); }
+  #jokerDlg::backdrop { background: #4a463c88; }
   #jokerGrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 10px; }
   #jokerGrid button { height: 42px; font-size: 18px; font-weight: 700; }
 
-  #help { max-width: 560px; width: 100%; margin: 0 auto 14px; padding: 0 8px; color: #9a97ad; font-size: 13px; }
+  #help { max-width: 560px; width: 100%; margin: 0 auto 14px; padding: 0 8px; color: #8b8375; font-size: 13px; }
   #help summary { cursor: pointer; text-align: center; padding: 6px; }
   #toast {
     position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
-    background: #3a2b2b; color: #f0c9c9; border-radius: 10px; padding: 10px 16px;
+    background: #4a463c; color: #f6f1e7; border-radius: 12px; padding: 10px 16px;
     font-size: 14px; z-index: 40; opacity: 0; transition: opacity 0.25s; pointer-events: none;
     max-width: 90vw; text-align: center;
   }
@@ -120,6 +139,7 @@
 <div id="setup">
   <div>
     <h1>Эрудит</h1>
+    <p id="verBig" class="ver">версия v6</p>
     <p class="sub">Русский скраббл для компании</p>
   </div>
   <div class="picker">
@@ -137,7 +157,7 @@
 
 <!-- ==================== ИГРА ==================== -->
 <div id="game" hidden>
-  <div id="topline"><span id="dictStatus">словарь…</span><span id="bagInfo"></span></div>
+  <div id="topline"><span id="dictStatus">словарь…</span><span class="ver">v6</span><span id="bagInfo"></span></div>
   <div id="scorebar"></div>
   <div id="boardwrap"><div id="board"></div></div>
   <div id="msg"></div>
@@ -188,6 +208,8 @@
 <script>
 'use strict';
 /* ================== КОНСТАНТЫ ================== */
+const VERSION = 'v6';
+console.log('Эрудит ' + VERSION);
 const N = 15;
 const VALUES = {
   'А':1,'Б':3,'В':2,'Г':3,'Д':2,'Е':1,'Ж':5,'З':3,'И':2,'Й':2,'К':2,'Л':2,'М':3,
@@ -215,7 +237,7 @@ const SAVE_KEY = 'erudit_v2';
 let WORDS = null;       // Set или null
 let WORDS_ARR = [];     // массив для бота
 (function loadDict(){
-  fetch('words.txt').then(r => {
+  fetch('words.txt', { cache: 'no-store' }).then(r => {
     if (!r.ok) throw new Error('http ' + r.status);
     return r.text();
   }).then(text => {
