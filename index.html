@@ -2,639 +2,833 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#14141b">
 <title>Эрудит</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:#ece5d3; color:#2b2b2b; }
-  #app { max-width:600px; margin:0 auto; padding:8px 8px 30px; }
-  h1 { text-align:center; font-size:22px; margin:8px 0; }
-  #board { display:grid; grid-template-columns:repeat(15,1fr); width:100%; max-width:520px; aspect-ratio:1/1; margin:6px auto; gap:1px; background:#c9bfa4; padding:1px; border-radius:4px; }
-  .cell { position:relative; background:#dbe8c8; display:flex; align-items:center; justify-content:center; font-weight:bold; user-select:none; -webkit-user-select:none; font-size:clamp(10px,3.2vw,20px); border-radius:2px; }
-  .cell .mark { position:absolute; top:1px; left:2px; font-size:clamp(6px,1.5vw,9px); font-weight:normal; opacity:.75 }
-  .cell .pts { position:absolute; bottom:1px; right:2px; font-size:clamp(6px,1.5vw,9px); font-weight:normal }
-  .cell.tw { background:#d95f4c; color:#fff } .cell.tw .mark{opacity:.9}
-  .cell.dw { background:#f2a3b3 }
-  .cell.tl { background:#4a7bd0; color:#fff }
-  .cell.dl { background:#a9d3ee }
-  .cell.mid { background:#e8c66a }
-  .cell.tile { background:#f7efc7; box-shadow:inset 0 0 2px rgba(0,0,0,.35) }
-  .cell.staged { background:#ffd76e; cursor:pointer; box-shadow:inset 0 0 0 2px #d35400 }
-  .cell.empty { cursor:pointer }
-  #rack { display:flex; gap:5px; justify-content:center; margin:10px 0 6px; min-height:58px; flex-wrap:wrap }
-  .tilebtn { width:46px; height:54px; border:none; border-radius:6px; background:#f7efc7; box-shadow:2px 2px 4px rgba(0,0,0,.3); font-size:22px; font-weight:bold; cursor:pointer; position:relative; padding:0 }
-  .tilebtn .tv { position:absolute; bottom:2px; right:4px; font-size:9px; font-weight:normal; color:#777 }
-  .tilebtn.sel { outline:3px solid #d35400; transform:translateY(-5px) }
-  .tilebtn.swapsel { outline:3px solid #c0392b }
-  .tilebtn.used { opacity:.25; pointer-events:none }
-  #actions { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:6px }
-  button.act { padding:9px 13px; border:none; border-radius:8px; background:#4a7bd0; color:#fff; font-size:14px; cursor:pointer }
-  button.act:disabled { opacity:.35; cursor:default }
-  button.warn { background:#c0392b } button.ghost { background:#8a8a8a }
-  #preview { text-align:center; min-height:22px; font-size:14px; margin:6px 0 0; color:#2d5d2d; font-weight:bold }
-  #msg { text-align:center; min-height:20px; font-size:13px; margin:4px 0 }
-  #msg.error { color:#c0392b; font-weight:bold }
-  #scores { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:4px 0 }
-  .scorechip { background:#fff; border-radius:14px; padding:4px 11px; font-size:13px; box-shadow:0 1px 2px rgba(0,0,0,.15) }
-  .scorechip.active { background:#ffd76e; font-weight:bold }
-  #status { text-align:center; font-size:12px; color:#666; margin:2px 0 }
-  #overlay { position:fixed; inset:0; background:rgba(28,28,32,.92); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; z-index:10; text-align:center; padding:24px }
-  #overlay h2 { margin:0; font-size:22px }
-  .hidden { display:none !important }
-  #setup { max-width:420px; margin:20px auto; background:#fff; padding:18px; border-radius:12px; box-shadow:0 3px 10px rgba(0,0,0,.15) }
-  #setup label { display:block; margin:8px 0 2px; font-size:14px }
-  #setup input { width:100%; padding:8px; border:1px solid #bbb; border-radius:6px; font-size:15px }
-  #final { background:#fff; border-radius:12px; padding:18px; max-width:420px; margin:20px auto; box-shadow:0 3px 10px rgba(0,0,0,.15); text-align:center }
-  details { max-width:520px; margin:10px auto; font-size:13px; background:#fff; padding:10px 14px; border-radius:10px }
-  summary { cursor:pointer; font-weight:bold }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #14141b; color: #e8e6f0; min-height: 100vh;
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  button {
+    font: inherit; border: 0; border-radius: 10px; cursor: pointer;
+    background: #2c2c3a; color: #e8e6f0; padding: 10px 14px;
+  }
+  button:active { transform: scale(0.97); }
+  button.primary { background: #3f7d4e; font-weight: 600; }
+  button.danger { background: #6e3030; }
+  button:disabled { opacity: 0.4; }
+
+  /* ---------- стартовый экран ---------- */
+  #setup {
+    max-width: 420px; width: 100%; min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 24px;
+  }
+  #setup h1 { text-align: center; font-size: 34px; margin: 0 0 4px; }
+  #setup .sub { text-align: center; color: #9a97ad; margin: 0; }
+  .picker { display: flex; align-items: center; gap: 10px; }
+  .picker .label { flex: 1; font-size: 17px; }
+  .picker button { width: 52px; height: 44px; font-size: 19px; }
+  .picker .val { width: 34px; text-align: center; font-size: 21px; font-weight: 600; }
+  #startBtn { height: 54px; font-size: 19px; }
+  .hint { color: #9a97ad; font-size: 13px; text-align: center; margin: 0; }
+  .warn { color: #d8a24a; font-size: 13px; text-align: center; margin: 0; }
+
+  /* ---------- игровой экран ---------- */
+  #game { width: 100%; max-width: 560px; padding: 6px 8px 12px; display: flex; flex-direction: column; gap: 8px; }
+  #topline { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #9a97ad; padding: 0 2px; }
+  #scorebar { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { background: #23232e; border: 2px solid transparent; border-radius: 10px; padding: 4px 9px; font-size: 13px; }
+  .chip.active { border-color: #3f7d4e; }
+  .chip .sc { font-weight: 700; margin-left: 4px; }
+
+  #boardwrap { display: flex; justify-content: center; }
+  #board {
+    display: grid; grid-template-columns: repeat(15, 1fr);
+    width: min(96vw, 56vh, 520px); aspect-ratio: 1; gap: 1px;
+    background: #0c0c12; border-radius: 8px; overflow: hidden;
+    border: 2px solid #3a3a4c;
+  }
+  .cell {
+    position: relative; background: #23232e; display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: clamp(9px, 2.6vmin, 20px); user-select: none; color: #17171f;
+  }
+  .cell span.lbl { position: absolute; right: 1px; bottom: 0; font-size: clamp(5px, 1.1vmin, 9px); font-weight: 600; opacity: 0.85; }
+  .cell.tw { background: #b23a3a; }
+  .cell.dw { background: #cf7f5e; }
+  .cell.tl { background: #2f6f9f; }
+  .cell.dl { background: #4d8fb8; }
+  .cell.center { background: #8a6d3b; }
+  .cell.filled { background: #f2e3bd; color: #221c10; box-shadow: inset 0 0 0 1px #00000022; }
+  .cell.filled.blank { color: #7a6a45; }
+  .cell.pending { background: #b6e3a0; }
+  .cell.lastmove { box-shadow: inset 0 0 0 2px #3f7d4e; }
+
+  #msg { min-height: 20px; font-size: 14px; text-align: center; color: #c9c6da; }
+  #preview { min-height: 22px; font-size: 14px; text-align: center; }
+  #preview .err { color: #e07a7a; }
+  #preview .ok { color: #8fd08f; }
+
+  #rack { display: flex; justify-content: center; gap: 6px; padding: 4px 0 2px; min-height: 58px; align-items: center; }
+  .tile {
+    width: 46px; height: 50px; border-radius: 8px; background: #f2e3bd; color: #221c10;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 22px; user-select: none; transition: transform 0.08s;
+    position: relative;
+  }
+  .tile small { position: absolute; right: 4px; bottom: 3px; font-size: 10px; font-weight: 600; color: #7a6a45; }
+  .tile.sel { transform: translateY(-6px); box-shadow: 0 4px 10px #00000066, 0 0 0 2px #f2e3bd; }
+  .tile.swap-sel { box-shadow: 0 0 0 2px #d8a24a; transform: translateY(-4px); }
+  .tile.masked { background: #2c2c3a; color: #2c2c3a; }
+
+  #controls { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  #controls button { font-size: 14px; padding: 10px 12px; }
+  #swapbar { display: none; gap: 6px; justify-content: center; }
+  #swapbar.show { display: flex; }
+
+  .overlay {
+    position: fixed; inset: 0; background: #14141bee; z-index: 20;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center;
+  }
+  .overlay h2 { margin: 0; font-size: 24px; }
+  .overlay .big { font-size: 19px; }
+  #curtain button, #endOverlay button { height: 50px; font-size: 17px; padding: 0 24px; }
+
+  #jokerDlg { border: 0; border-radius: 14px; background: #23232e; color: #e8e6f0; padding: 16px; max-width: 320px; }
+  #jokerDlg::backdrop { background: #000000aa; }
+  #jokerGrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 10px; }
+  #jokerGrid button { height: 42px; font-size: 18px; font-weight: 700; }
+
+  #help { max-width: 560px; width: 100%; margin: 0 auto 14px; padding: 0 8px; color: #9a97ad; font-size: 13px; }
+  #help summary { cursor: pointer; text-align: center; padding: 6px; }
+  #toast {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    background: #3a2b2b; color: #f0c9c9; border-radius: 10px; padding: 10px 16px;
+    font-size: 14px; z-index: 40; opacity: 0; transition: opacity 0.25s; pointer-events: none;
+    max-width: 90vw; text-align: center;
+  }
+  #toast.show { opacity: 1; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<div id="app">
-  <div id="setup" class="hidden">
-    <h1>Эрудит — новая партия</h1>
-    <label>Сколько игроков?</label>
-    <div id="pcount" style="display:flex;gap:6px;margin:6px 0">
-      <button class="act" data-n="2">2</button>
-      <button class="act" data-n="3">3</button>
-      <button class="act" data-n="4">4</button>
-    </div>
-    <div id="names"></div>
-    <button class="act" id="startbtn" style="margin-top:12px">Начать игру</button>
-  </div>
 
-  <div id="game" class="hidden">
+<!-- ==================== СТАРТ ==================== -->
+<div id="setup">
+  <div>
     <h1>Эрудит</h1>
-    <div id="scores"></div>
-    <div id="status"></div>
-    <div id="board"></div>
-    <div id="preview"></div>
-    <div id="rack"></div>
-    <div id="actions">
-      <button class="act" id="confirmbtn" disabled>Выложить</button>
-      <button class="act ghost" id="clearbtn">Снять</button>
-      <button class="act ghost" id="shufbtn">Перемешать</button>
-      <button class="act ghost" id="swapbtn">Обменять</button>
-      <button class="act warn" id="passbtn">Пропустить</button>
-      <button class="act ghost" id="newbtn">Новая игра</button>
-    </div>
-    <div id="msg"></div>
-    <details>
-      <summary>Как играть</summary>
-      <p>Кликни букву в руке, затем клетку поля — буква встанет. Клик по поставленной букве возвращает её в руку. Джокер «?» при постановке сам спросит, какую букву изображает.</p>
-      <p>Первое слово проходит через центр (8,8), дальше слова примыкают к выложенным. Все буквы хода — в одну строку или столбец.</p>
-      <p>Премии: Т — тройное слово, Д — двойное слово, т — тройная буква, д — двойная буква. Работают только для новых клеток хода. Все 7 букв за ход — бонус +50.</p>
-      <p>«Обменять» — сдать выбранные буквы в мешок и взять новые (тратит ход). «Пропустить» — пропустить ход. Шесть пропусков подряд — конец игры.</p>
-    </details>
+    <p class="sub">Русский скраббл для компании</p>
   </div>
-
-  <div id="final" class="hidden"></div>
-
-  <div id="overlay" class="hidden">
-    <h2 id="ovtitle"></h2>
-    <div id="ovtext"></div>
-    <button class="act" id="ovbtn" style="font-size:17px;padding:12px 22px">Показать мою руку</button>
+  <div class="picker">
+    <span class="label">Игроков за устройством</span>
+    <button data-h="-1">−</button><span class="val" id="humansVal">2</span><button data-h="1">+</button>
   </div>
+  <div class="picker">
+    <span class="label">Ботов</span>
+    <button data-b="-1">−</button><span class="val" id="botsVal">0</span><button data-b="1">+</button>
+  </div>
+  <p class="hint" id="setupHint">Нужно минимум двое участников и не больше четырёх.</p>
+  <p class="warn" id="dictWarn" hidden>Словарь не загрузился: слова не будут проверяться, а боты не смогут ходить. Нужен файл words.txt рядом с игрой (на GitHub Pages он подхватится сам).</p>
+  <button class="primary" id="startBtn">Начать игру</button>
 </div>
+
+<!-- ==================== ИГРА ==================== -->
+<div id="game" hidden>
+  <div id="topline"><span id="dictStatus">словарь…</span><span id="bagInfo"></span></div>
+  <div id="scorebar"></div>
+  <div id="boardwrap"><div id="board"></div></div>
+  <div id="msg"></div>
+  <div id="preview"></div>
+  <div id="rack"></div>
+  <div id="swapbar">
+    <button class="primary" id="swapOk">Сдать 0</button>
+    <button id="swapCancel">Отмена</button>
+  </div>
+  <div id="controls">
+    <button class="primary" id="btnCommit">Выложить</button>
+    <button id="btnClear">Снять</button>
+    <button id="btnShuffle">Перемешать</button>
+    <button id="btnSwap">Обменять</button>
+    <button id="btnSkip">Пропустить</button>
+    <button class="danger" id="btnNew">Новая</button>
+  </div>
+  <details id="help">
+    <summary>Как играть</summary>
+    <p>Выбери букву в руке, тапни клетку поля — буква встанет. Тап по поставленной букве возвращает её в руку. Все буквы хода — в одну линию.</p>
+    <p>Первое слово проходит через центр (8,8), дальше слова примыкают к выложенным. Премии: Т — тройное слово, Д — двойное слово, т — тройная буква, д — двойная буква (только для новых клеток). Все 7 букв за ход — бонус +50.</p>
+    <p>«Обменять» — сдать выбранные буквы в мешок и взять новые (тратит ход). Шесть пропусков подряд — конец игры. «?» — джокер: заменяет любую букву и не даёт очков.</p>
+  </details>
+</div>
+
+<!-- ==================== ШТОРКА ==================== -->
+<div class="overlay" id="curtain" hidden>
+  <h2>Передай устройство</h2>
+  <p class="big">Теперь ходит: <b id="curtainName"></b></p>
+  <button class="primary" id="curtainBtn">Показать мою руку</button>
+</div>
+
+<!-- ==================== ФИНАЛ ==================== -->
+<div class="overlay" id="endOverlay" hidden>
+  <h2>Игра окончена!</h2>
+  <div id="endResults" style="width:100%; max-width:340px;"></div>
+  <button class="primary" id="endNew">Новая игра</button>
+</div>
+
+<!-- ==================== ВЫБОР БУКВЫ ДЛЯ ДЖОКЕРА ==================== -->
+<dialog id="jokerDlg">
+  <div>Что изобразит джокер?</div>
+  <div id="jokerGrid"></div>
+</dialog>
+
+<div id="toast"></div>
 
 <script>
 'use strict';
-var N = 15;
-var VALUES = {'А':1,'Б':3,'В':2,'Г':3,'Д':2,'Е':1,'Ж':5,'З':3,'И':2,'Й':2,'К':2,'Л':2,'М':3,'Н':1,'О':1,'П':2,'Р':2,'С':2,'Т':2,'У':3,'Ф':8,'Х':5,'Ц':5,'Ч':5,'Ш':8,'Щ':10,'Ъ':10,'Ы':10,'Ь':10,'Э':9,'Ю':9,'Я':4};
-var DIST = {'А':10,'Б':3,'В':5,'Г':3,'Д':5,'Е':9,'Ж':2,'З':5,'И':8,'Й':4,'К':6,'Л':4,'М':5,'Н':6,'О':10,'П':5,'Р':5,'С':5,'Т':5,'У':4,'Ф':1,'Х':1,'Ц':1,'Ч':2,'Ш':2,'Щ':2,'Ъ':1,'Ы':2,'Ь':2,'Э':1,'Ю':2,'Я':2,'?':2};
-function mkSet(list){ var s = {}; for (var i=0;i<list.length;i++) s[list[i][0]+','+list[i][1]] = true; return s; }
-var TW = mkSet([[0,0],[0,7],[0,14],[7,0],[7,14],[14,0],[14,7],[14,14]]);
-var DW = mkSet([[7,7],[1,1],[1,13],[2,2],[2,12],[3,3],[3,11],[4,4],[4,10],[10,4],[10,10],[11,3],[11,11],[12,2],[12,12],[13,1],[13,13]]);
-var TL = mkSet([[1,5],[1,9],[5,1],[5,5],[5,9],[5,13],[9,1],[9,5],[9,9],[9,13],[13,5],[13,9]]);
-var DL = mkSet([[0,3],[0,11],[2,6],[2,8],[3,0],[3,7],[3,14],[6,2],[6,6],[6,8],[6,12],[7,3],[7,11],[8,2],[8,6],[8,8],[8,12],[11,0],[11,7],[11,14],[12,6],[12,8],[14,3],[14,11]]);
-var END_PASSES = 6;
-var STORE_KEY = 'erudit_game_v1';
+/* ================== КОНСТАНТЫ ================== */
+const N = 15;
+const VALUES = {
+  'А':1,'Б':3,'В':2,'Г':3,'Д':2,'Е':1,'Ж':5,'З':3,'И':2,'Й':2,'К':2,'Л':2,'М':3,
+  'Н':1,'О':1,'П':2,'Р':2,'С':2,'Т':2,'У':3,'Ф':8,'Х':5,'Ц':5,'Ч':5,'Ш':8,'Щ':10,
+  'Ъ':10,'Ы':10,'Ь':10,'Э':9,'Ю':9,'Я':4,'?':0
+};
+const DISTRIBUTION = {
+  'А':10,'Б':3,'В':5,'Г':3,'Д':5,'Е':9,'Ж':2,'З':5,'И':8,'Й':4,'К':6,'Л':4,'М':5,
+  'Н':6,'О':10,'П':5,'Р':5,'С':5,'Т':5,'У':4,'Ф':1,'Х':1,'Ц':1,'Ч':2,'Ш':2,'Щ':2,
+  'Ъ':1,'Ы':2,'Ь':2,'Э':1,'Ю':2,'Я':2,'?':2
+};
+const PREM = {};
+[[0,0],[0,7],[0,14],[7,0],[7,14],[14,0],[14,7],[14,14]].forEach(p => PREM[p[0]*15+p[1]] = 'tw');
+[[7,7],[1,1],[1,13],[2,2],[2,12],[3,3],[3,11],[4,4],[4,10],[10,4],[10,10],
+ [11,3],[11,11],[12,2],[12,12],[13,1],[13,13]].forEach(p => PREM[p[0]*15+p[1]] = 'dw');
+[[1,5],[1,9],[5,1],[5,5],[5,9],[5,13],[9,1],[9,5],[9,9],[9,13],[13,5],[13,9]]
+  .forEach(p => PREM[p[0]*15+p[1]] = 'tl');
+[[0,3],[0,11],[2,6],[2,8],[3,0],[3,7],[3,14],[6,2],[6,6],[6,8],[6,12],[7,3],[7,11],
+ [8,2],[8,6],[8,8],[8,12],[11,0],[11,7],[11,14],[12,6],[12,8],[14,3],[14,11]]
+  .forEach(p => PREM[p[0]*15+p[1]] = 'dl');
+const LETTERS = 'АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
+const SAVE_KEY = 'erudit_v2';
 
-var DICT = null;
-var G = null;
-var staged = [];      // {ref, r, c, ch, blank}
-var selRef = null;
-var swapMode = false;
-var swapSel = [];
-var preview = null;
-var cellEls = [];
+/* ================== СЛОВАРЬ ================== */
+let WORDS = null;       // Set или null
+let WORDS_ARR = [];     // массив для бота
+(function loadDict(){
+  fetch('words.txt').then(r => {
+    if (!r.ok) throw new Error('http ' + r.status);
+    return r.text();
+  }).then(text => {
+    WORDS = new Set();
+    for (const line of text.split('\n')) {
+      const w = line.trim().toUpperCase().replace(/Ё/g, 'Е');
+      if (w) WORDS.add(w);
+    }
+    WORDS_ARR = Array.from(WORDS);
+    document.getElementById('dictStatus').textContent = 'словарь: ' + WORDS.size;
+    document.getElementById('dictWarn').hidden = true;
+  }).catch(() => {
+    WORDS = null; WORDS_ARR = [];
+    document.getElementById('dictStatus').textContent = 'без словаря';
+    document.getElementById('dictWarn').hidden = false;
+  });
+})();
 
-function $(id){ return document.getElementById(id); }
-function shuffleArr(a){ for (var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
-function normWord(s){ return (s||'').trim().toUpperCase().replace(/Ё/g,'Е'); }
+/* ================== СОСТОЯНИЕ ================== */
+let state = null;         // {board,bag,players,cur,moveNo,passes}
+let pending = [];         // [{r,c,ch,blank}]
+let selRack = -1;         // выбранная фишка в руке
+let swapMode = false;
+let swapSet = new Set();  // индексы фишек для обмена
+let botTimer = null;
 
-function buildBag(){
-  var b = [];
-  for (var ch in DIST) for (var i=0;i<DIST[ch];i++) b.push(ch);
-  return shuffleArr(b);
-}
-function draw(n){
-  n = Math.min(n, G.bag.length);
-  var out = [];
-  for (var i=0;i<n;i++) out.push({ch: G.bag.pop()});
-  return out;
-}
+const $ = id => document.getElementById(id);
 
-function newGame(names){
-  G = {
-    board: [], bag: buildBag(), players: [], cur: 0,
-    moveNo: 0, passes: 0, over: false
+function newGame(humans, bots) {
+  const bag = [];
+  for (const ch in DISTRIBUTION) for (let i = 0; i < DISTRIBUTION[ch]; i++) bag.push(ch);
+  shuffle(bag);
+  const players = [];
+  for (let i = 0; i < humans; i++) players.push({ name: 'Игрок ' + (i+1), isBot: false, rack: [], score: 0 });
+  for (let i = 0; i < bots; i++)   players.push({ name: 'Бот ' + (i+1),  isBot: true,  rack: [], score: 0 });
+  for (const p of players) p.rack = bag.splice(0, 7);
+  state = {
+    board: Array.from({length: N}, () => Array(N).fill(null)),
+    bag: bag, players: players,
+    cur: Math.floor(Math.random() * players.length),
+    moveNo: 0, passes: 0
   };
-  for (var r=0;r<N;r++){ var row=[]; for (var c=0;c<N;c++) row.push(null); G.board.push(row); }
-  for (var i=0;i<names.length;i++) G.players.push({name: names[i], rack: [], score: 0});
-  for (var p=0;p<G.players.length;p++) G.players[p].rack = draw(7);
-  saveState();
+  pending = []; selRack = -1; swapMode = false; swapSet.clear();
+  save();
+  $('setup').hidden = true;
+  $('game').hidden = false;
+  buildBoard();
+  render();
+  const first = state.players[state.cur];
+  if (first.isBot) scheduleBot();
+  else if (state.players.filter(p => !p.isBot).length > 1) showCurtain();
 }
 
-function saveState(){
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(G)); } catch(e) {}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i+1)); [a[i], a[j]] = [a[j], a[i]]; } }
+
+function save() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
 }
-function loadState(){
+function loadSaved() {
   try {
-    var s = localStorage.getItem(STORE_KEY);
-    if (!s) return null;
-    var g = JSON.parse(s);
-    if (g && g.board && g.players && g.players.length >= 2) return g;
-  } catch(e) {}
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    if (!s || !s.players || !s.board) return null;
+    return s;
+  } catch (e) { return null; }
+}
+
+/* ================== ПОМОЩНИКИ ================== */
+function inB(r, c) { return r >= 0 && r < N && c >= 0 && c < N; }
+function key(r, c) { return r * 15 + c; }
+function countLetters(arr) {
+  const m = {};
+  for (const ch of arr) m[ch] = (m[ch] || 0) + 1;
+  return m;
+}
+function tileAt(r, c, pmap) {
+  if (pmap) { const p = pmap.get(key(r, c)); if (p) return p; }
+  return state.board[r][c];
+}
+function extent(r, c, dr, dc, pmap) {
+  let r1 = r, c1 = c, r2 = r, c2 = c;
+  for (;;) { const nr = r1+dr, nc = c1+dc; if (!inB(nr,nc) || !tileAt(nr,nc,pmap)) break; r1 = nr; c1 = nc; }
+  for (;;) { const nr = r2-dr, nc = c2-dc; if (!inB(nr,nc) || !tileAt(nr,nc,pmap)) break; r2 = nr; c2 = nc; }
+  const cells = [];
+  for (let rr = r2, cc = c2; ;) { cells.push([rr, cc]); if (rr === r1 && cc === c1) break; rr += dr; cc += dc; }
+  return cells;
+}
+function scoreWord(cells, pmap) {
+  let sum = 0, mult = 1;
+  for (const [r, c] of cells) {
+    const t = tileAt(r, c, pmap);
+    let v = t.blank ? 0 : (VALUES[t.ch] || 0);
+    const k = key(r, c);
+    if (pmap.has(k)) {
+      const pr = PREM[k];
+      if (pr === 'dl') v *= 2; else if (pr === 'tl') v *= 3;
+      else if (pr === 'dw') mult *= 2; else if (pr === 'tw') mult *= 3;
+    }
+    sum += v;
+  }
+  return sum * mult;
+}
+function plural(n) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return 'очко';
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'очка';
+  return 'очков';
+}
+
+/* ================== ПРОВЕРКА И ПОДСЧЁТ ХОДА ==================
+   Общая для игрока (живой предпросмотр) и бота. */
+function evaluatePlacement(pendingArr) {
+  if (!pendingArr.length) return { ok: false, error: '' };
+  const vertical = pendingArr.every(p => p.c === pendingArr[0].c);
+  const pmap = new Map(pendingArr.map(p => [key(p.r, p.c), p]));
+  const dr = vertical ? 1 : 0, dc = vertical ? 0 : 1;
+  const formed = [];
+  const mainCells = extent(pendingArr[0].r, pendingArr[0].c, dr, dc, pmap);
+  if (mainCells.length >= 2) formed.push(mainCells);
+  const pd = vertical ? [0, 1] : [1, 0];
+  for (const p of pendingArr) {
+    const cells = extent(p.r, p.c, pd[0], pd[1], pmap);
+    if (cells.length >= 2) formed.push(cells);
+  }
+  if (!formed.length) return { ok: false, error: 'Не образуется ни одного слова из двух букв.' };
+  if (WORDS) {
+    for (const cells of formed) {
+      const w = cells.map(([r, c]) => tileAt(r, c, pmap).ch).join('');
+      if (!WORDS.has(w)) return { ok: false, error: 'Слова «' + w + '» нет в словаре.' };
+    }
+  }
+  let total = 0;
+  for (const cells of formed) total += scoreWord(cells, pmap);
+  if (pendingArr.length === 7) total += 50;
+  return { ok: true, score: total, words: formed.map(cells => cells.map(([r, c]) => tileAt(r, c, pmap).ch).join('')) };
+}
+
+/* Полная проверка хода игрока: линия, рука, центр/примыкание, затем evaluatePlacement */
+function validateMove() {
+  if (!pending.length) return { ok: false, error: '' };
+  const me = state.players[state.cur];
+  const sameRow = pending.every(p => p.r === pending[0].r);
+  const sameCol = pending.every(p => p.c === pending[0].c);
+  if (!sameRow && !sameCol) return { ok: false, error: 'Все буквы хода должны стоять в одну линию.' };
+  const cnt = countLetters(me.rack);
+  const used = {};
+  for (const p of pending) { const k = p.blank ? '?' : p.ch; used[k] = (used[k] || 0) + 1; }
+  for (const k in used) if ((cnt[k] || 0) < used[k]) return { ok: false, error: 'В руке нет столько букв «' + (k === '?' ? '?' : k) + '».' };
+  for (const p of pending) if (state.board[p.r][p.c]) return { ok: false, error: 'Клетка занята.' };
+  if (state.moveNo === 0) {
+    if (!pending.some(p => p.r === 7 && p.c === 7))
+      return { ok: false, error: 'Первое слово должно пройти через центр (8,8).' };
+  } else {
+    let touch = false;
+    for (const p of pending) {
+      for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const nr = p.r + dr, nc = p.c + dc;
+        if (inB(nr, nc) && state.board[nr][nc]) { touch = true; break; }
+      }
+      if (touch) break;
+    }
+    if (!touch) return { ok: false, error: 'Слово должно примыкать к выложенным буквам.' };
+  }
+  return evaluatePlacement(pending);
+}
+
+/* ================== РЕНДЕР ================== */
+const cellEls = [];
+function buildBoard() {
+  const b = $('board');
+  b.innerHTML = '';
+  cellEls.length = 0;
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const d = document.createElement('div');
+    d.className = 'cell';
+    d.dataset.r = r; d.dataset.c = c;
+    d.addEventListener('click', onCellClick);
+    b.appendChild(d);
+    cellEls.push(d);
+  }
+}
+function premiumLabel(k) {
+  const pr = PREM[k];
+  if (pr === 'tw') return ['×3', 'слово'];
+  if (pr === 'dw') return ['×2', 'слово'];
+  if (pr === 'tl') return ['×3', 'буква'];
+  if (pr === 'dl') return ['×2', 'буква'];
   return null;
 }
+function renderBoard() {
+  const pmap = new Map(pending.map(p => [key(p.r, p.c), p]));
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const el = cellEls[r * N + c];
+    const k = key(r, c);
+    const t = tileAt(r, c, pmap);
+    el.className = 'cell';
+    el.innerHTML = '';
+    if (t) {
+      el.classList.add('filled');
+      if (t.blank) el.classList.add('blank');
+      if (pmap.has(k)) el.classList.add('pending');
+      el.textContent = t.blank ? t.ch.toLowerCase() : t.ch;
+    } else if (PREM[k]) {
+      const pr = PREM[k];
+      el.classList.add(pr);
+      if (k === 7*15+7 && state.moveNo === 0) { el.classList.add('center'); el.textContent = '★'; }
+      else { const lbl = premiumLabel(k); const s = document.createElement('span'); s.className = 'lbl'; s.textContent = lbl[0]; el.appendChild(s); }
+    }
+  }
+}
+function renderScores() {
+  const bar = $('scorebar');
+  bar.innerHTML = '';
+  state.players.forEach((p, i) => {
+    const d = document.createElement('div');
+    d.className = 'chip' + (i === state.cur ? ' active' : '');
+    d.textContent = p.name + ':';
+    const s = document.createElement('span'); s.className = 'sc'; s.textContent = p.score;
+    d.appendChild(s);
+    bar.appendChild(d);
+  });
+}
+function renderRack() {
+  const me = state.players[state.cur];
+  const rack = $('rack');
+  rack.innerHTML = '';
+  if (me.isBot) {
+    for (let i = 0; i < 7; i++) {
+      const d = document.createElement('div');
+      d.className = 'tile masked'; d.textContent = '?';
+      rack.appendChild(d);
+    }
+    return;
+  }
+  me.rack.forEach((ch, i) => {
+    const d = document.createElement('div');
+    d.className = 'tile' + (i === selRack ? ' sel' : '') + (swapMode && swapSet.has(i) ? ' swap-sel' : '');
+    d.textContent = ch === '?' ? '?' : ch;
+    const s = document.createElement('small'); s.textContent = VALUES[ch] || 0;
+    d.appendChild(s);
+    d.addEventListener('click', () => onRackClick(i));
+    rack.appendChild(d);
+  });
+}
+function renderPreview() {
+  const pv = $('preview');
+  if (state.players[state.cur].isBot || !pending.length) { pv.innerHTML = ''; return; }
+  const res = validateMove();
+  if (res.ok) {
+    pv.innerHTML = '<span class="ok">' + res.words.join(', ') + ' — +' + res.score + ' ' + plural(res.score) + '</span>';
+    $('btnCommit').disabled = false;
+  } else {
+    pv.innerHTML = res.error ? '<span class="err">' + res.error + '</span>' : '';
+    $('btnCommit').disabled = true;
+  }
+}
+function render() {
+  renderBoard(); renderScores(); renderRack(); renderPreview();
+  $('bagInfo').textContent = 'в мешке: ' + state.bag.length;
+  const me = state.players[state.cur];
+  const botTurn = me.isBot;
+  $('btnCommit').disabled = botTurn || !pending.length;
+  $('btnClear').disabled = botTurn || !pending.length;
+  $('btnShuffle').disabled = botTurn || swapMode;
+  $('btnSwap').disabled = botTurn;
+  $('btnSkip').disabled = botTurn;
+  $('swapbar').classList.toggle('show', swapMode);
+  $('controls').style.visibility = botTurn ? 'hidden' : 'visible';
+}
 
-function sequences(board){
-  var out = [], r, c, x;
-  for (r=0;r<N;r++){
-    c = 0;
-    while (c < N){
-      if (board[r][c]){
-        var c2 = c;
-        while (c2 < N && board[r][c2]) c2++;
-        if (c2 - c > 1){
-          var cells = [], w = '';
-          for (x=c;x<c2;x++){ cells.push([r,x]); w += board[r][x].ch; }
-          out.push({word: w, cells: cells});
-        }
-        c = c2;
-      } else c++;
+/* ================== ВВОД ИГРОКА ================== */
+function onRackClick(i) {
+  if (state.players[state.cur].isBot) return;
+  if (swapMode) {
+    if (swapSet.has(i)) swapSet.delete(i); else swapSet.add(i);
+    $('swapOk').textContent = 'Сдать ' + swapSet.size;
+    $('swapOk').disabled = swapSet.size === 0 || swapSet.size > state.bag.length;
+    renderRack();
+    return;
+  }
+  selRack = (selRack === i) ? -1 : i;
+  renderRack();
+}
+function onCellClick(e) {
+  if (state.players[state.cur].isBot) return;
+  const r = +e.currentTarget.dataset.r, c = +e.currentTarget.dataset.c;
+  // тап по поставленной — вернуть в руку
+  for (let i = 0; i < pending.length; i++) {
+    if (pending[i].r === r && pending[i].c === c) {
+      pending.splice(i, 1);
+      render(); return;
     }
   }
-  for (c=0;c<N;c++){
-    r = 0;
-    while (r < N){
-      if (board[r][c]){
-        var r2 = r;
-        while (r2 < N && board[r2][c]) r2++;
-        if (r2 - r > 1){
-          var cells2 = [], w2 = '';
-          for (x=r;x<r2;x++){ cells2.push([x,c]); w2 += board[x][c].ch; }
-          out.push({word: w2, cells: cells2});
-        }
-        r = r2;
-      } else r++;
+  if (state.board[r][c]) return;
+  if (selRack < 0) { toast('Сначала выбери букву в руке'); return; }
+  const me = state.players[state.cur];
+  const ch = me.rack[selRack];
+  const place = (letter) => {
+    pending.push({ r, c, ch: letter, blank: ch === '?' });
+    selRack = -1;
+    render();
+  };
+  if (ch === '?') {
+    const dlg = $('jokerDlg');
+    const grid = $('jokerGrid');
+    grid.innerHTML = '';
+    for (const L of LETTERS) {
+      const b = document.createElement('button');
+      b.textContent = L;
+      b.addEventListener('click', () => { dlg.close(); place(L); });
+      grid.appendChild(b);
     }
+    dlg.showModal();
+  } else place(ch);
+}
+
+/* ================== ХОДЫ ================== */
+function applyMove(pendingArr, res) {
+  const me = state.players[state.cur];
+  for (const p of pendingArr) state.board[p.r][p.c] = { ch: p.ch, blank: p.blank };
+  const rack = me.rack;
+  for (const p of pendingArr) {
+    const idx = rack.indexOf(p.blank ? '?' : p.ch);
+    if (idx >= 0) rack.splice(idx, 1);
   }
+  while (rack.length < 7 && state.bag.length) rack.push(state.bag.pop());
+  me.score += res.score;
+  state.moveNo++; state.passes = 0;
+  $('msg').textContent = me.name + ': ' + res.words.join(', ') + ' — +' + res.score + ' ' + plural(res.score);
+  pending = []; selRack = -1;
+}
+function doSkip() {
+  state.passes++;
+  $('msg').textContent = state.players[state.cur].name + ' пропускает ход.';
+  nextTurn();
+}
+function removeFromRack(rack, idxs) {
+  idxs.sort((a, b) => b - a);
+  const out = [];
+  for (const i of idxs) { out.push(rack[i]); rack.splice(i, 1); }
   return out;
 }
-
-function computeMove(placements){
-  if (!placements.length) return {error: 'Поставь хотя бы одну букву на поле.'};
-  var sameRow = true, sameCol = true, i, j;
-  for (i=0;i<placements.length;i++){
-    if (placements[i].r !== placements[0].r) sameRow = false;
-    if (placements[i].c !== placements[0].c) sameCol = false;
-  }
-  if (!sameRow && !sameCol) return {error: 'Все буквы хода должны стоять в одной строке или одном столбце.'};
-
-  var rack = G.players[G.cur].rack;
-  var cnt = {};
-  for (i=0;i<rack.length;i++){ var ch = rack[i].ch; cnt[ch] = (cnt[ch]||0)+1; }
-  var use = [];
-  for (i=0;i<placements.length;i++){
-    var p = placements[i];
-    var key = p.blank ? '?' : p.ch;
-    if ((cnt[key]||0) > 0){ cnt[key]--; use.push(p); }
-    else return {error: 'В руке нет буквы «' + (p.blank ? '?' : p.ch) + '» (или джокеров не хватает).'};
-  }
-
-  if (G.moveNo === 0){
-    var ok = false;
-    for (i=0;i<use.length;i++) if (use[i].r===7 && use[i].c===7) ok = true;
-    if (!ok) return {error: 'Первое слово должно пройти через центр — клетку 8,8.'};
-  } else {
-    var touches = false;
-    for (i=0;i<use.length;i++){
-      var q = use[i];
-      var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
-      for (j=0;j<4;j++){
-        var nr = q.r + dirs[j][0], nc = q.c + dirs[j][1];
-        if (nr>=0 && nr<N && nc>=0 && nc<N && G.board[nr][nc]) touches = true;
-      }
-    }
-    if (!touches) return {error: 'Слово должно примыкать к уже выложенным буквам.'};
-  }
-
-  var tmp = [];
-  for (i=0;i<N;i++) tmp.push(G.board[i].slice());
-  for (i=0;i<use.length;i++) tmp[use[i].r][use[i].c] = {ch: use[i].ch, blank: use[i].blank};
-  var newpos = {};
-  for (i=0;i<use.length;i++) newpos[use[i].r+','+use[i].c] = true;
-
-  var formed = [];
-  var seqs = sequences(tmp);
-  for (i=0;i<seqs.length;i++){
-    var s = seqs[i], hit = false;
-    for (j=0;j<s.cells.length;j++) if (newpos[s.cells[j][0]+','+s.cells[j][1]]) hit = true;
-    if (hit) formed.push(s);
-  }
-  var covered = {};
-  for (i=0;i<formed.length;i++)
-    for (j=0;j<formed[i].cells.length;j++) covered[formed[i].cells[j][0]+','+formed[i].cells[j][1]] = true;
-  for (i=0;i<use.length;i++)
-    if (!covered[use[i].r+','+use[i].c]) return {error: 'Все буквы хода должны образовывать слово — убери одинокие буквы.'};
-
-  if (DICT){
-    for (i=0;i<formed.length;i++)
-      if (!DICT.has(formed[i].word)) return {error: 'Слова «' + formed[i].word + '» нет в словаре.'};
-  }
-
-  var total = 0, parts = [];
-  for (i=0;i<formed.length;i++){
-    var mult = 1, sum = 0, cells = formed[i].cells;
-    for (j=0;j<cells.length;j++){
-      var cell = tmp[cells[j][0]][cells[j][1]];
-      var val = cell.blank ? 0 : VALUES[cell.ch];
-      var kk = cells[j][0]+','+cells[j][1];
-      if (newpos[kk]){
-        if (DL[kk]) val *= 2;
-        else if (TL[kk]) val *= 3;
-        else if (DW[kk]) mult *= 2;
-        else if (TW[kk]) mult *= 3;
-      }
-      sum += val;
-    }
-    total += sum * mult;
-    parts.push(formed[i].word + ' ' + (sum*mult));
-  }
-  var bonus = 0;
-  if (use.length === 7){ bonus = 50; total += 50; }
-  return {ok: true, total: total, bonus: bonus, words: parts};
+function commitSwap() {
+  const me = state.players[state.cur];
+  const idxs = Array.from(swapSet);
+  if (!idxs.length || idxs.length > state.bag.length) return;
+  const out = removeFromRack(me.rack, idxs);
+  shuffle(out);
+  state.bag.push(...out);
+  while (me.rack.length < 7 && state.bag.length) me.rack.push(state.bag.pop());
+  state.passes++;
+  $('msg').textContent = me.name + ' меняет ' + out.length + ' ' + (out.length === 1 ? 'букву' : 'буквы') + '.';
+  exitSwapMode();
+  nextTurn();
 }
-
-function commitMove(){
-  var res = computeMove(staged);
-  if (!res.ok) { showMsg(res.error, true); return; }
-  var player = G.players[G.cur];
-  var refs = {};
-  var i;
-  for (i=0;i<staged.length;i++) refs[i] = staged[i].ref;
-  var stagedRefs = [];
-  for (i=0;i<staged.length;i++) stagedRefs.push(staged[i].ref);
-  for (i=0;i<staged.length;i++){
-    var s = staged[i];
-    G.board[s.r][s.c] = {ch: s.ch, blank: s.blank};
-  }
-  var newRack = [];
-  for (i=0;i<player.rack.length;i++){
-    var obj = player.rack[i], used = false;
-    for (var k=0;k<stagedRefs.length;k++) if (stagedRefs[k] === obj) used = true;
-    if (!used) newRack.push(obj);
-  }
-  player.rack = newRack.concat(draw(7 - newRack.length));
-  player.score += res.total;
-  G.moveNo++; G.passes = 0;
-  G.cur = (G.cur + 1) % G.players.length;
-  staged = []; selRef = null; preview = null;
-  showMsg('Ход принят: ' + res.words.join(', ') + ' — +' + res.total + (res.bonus ? ' (включая бонус +50)' : '') + '.');
-  saveState();
-  renderAll();
-  afterTurn();
+function enterSwapMode() {
+  swapMode = true; swapSet.clear();
+  $('btnSwap').hidden = true;
+  $('swapbar').classList.add('show');
+  $('swapOk').textContent = 'Сдать 0';
+  $('swapOk').disabled = true;
+  renderRack();
 }
-
-function checkEnd(){
-  if (G.over) return false;
-  var bagEmpty = G.bag.length === 0;
-  var somebodyEmpty = false;
-  for (var i=0;i<G.players.length;i++) if (G.players[i].rack.length === 0) somebodyEmpty = true;
-  if (bagEmpty && somebodyEmpty){ finish(); return true; }
-  if (G.passes >= END_PASSES){ finish(); return true; }
+function exitSwapMode() {
+  swapMode = false; swapSet.clear();
+  $('btnSwap').hidden = false;
+  $('swapbar').classList.remove('show');
+  render();
+}
+function nextTurn() {
+  if (checkEnd()) { finish(); return; }
+  state.cur = (state.cur + 1) % state.players.length;
+  pending = []; selRack = -1;
+  save(); render();
+  const next = state.players[state.cur];
+  if (next.isBot) scheduleBot();
+  else if (state.players.filter(p => !p.isBot).length > 1) showCurtain();
+}
+function checkEnd() {
+  if (state.bag.length === 0 && state.players.some(p => p.rack.length === 0)) return true;
+  if (state.passes >= 6) return true;
   return false;
 }
-
-function finish(){
-  G.over = true;
-  var lines = ['<h2>Игра окончена!</h2>'];
-  var results = [];
-  for (var i=0;i<G.players.length;i++){
-    var p = G.players[i];
-    var rest = 0;
-    for (var k=0;k<p.rack.length;k++){ var ch = p.rack[k].ch; if (VALUES[ch] !== undefined) rest += VALUES[ch]; }
+function finish() {
+  const lines = [];
+  for (const p of state.players) {
+    const rest = p.rack.reduce((s, ch) => s + (VALUES[ch] || 0), 0);
     p.score -= rest;
-    results.push({name: p.name, score: p.score, rest: rest});
+    if (rest > 0) lines.push(p.name + ': остаток в руке −' + rest);
   }
-  results.sort(function(a,b){ return b.score - a.score; });
-  for (i=0;i<results.length;i++)
-    lines.push('<p>' + results[i].name + ': <b>' + results[i].score + '</b>' + (results[i].rest ? ' (остаток в руке −' + results[i].rest + ')' : '') + '</p>');
-  lines.push('<h3>Побеждает ' + results[0].name + '! 🏆</h3>');
-  $('final').innerHTML = lines.join('') + '<button class="act" onclick="startSetup()">Новая игра</button>';
-  $('final').classList.remove('hidden');
-  $('game').classList.add('hidden');
-  hideOverlay();
-  try { localStorage.removeItem(STORE_KEY); } catch(e) {}
-  G.over = true;
+  const sorted = state.players.slice().sort((a, b) => b.score - a.score);
+  const best = sorted[0].score;
+  const winners = sorted.filter(p => p.score === best);
+  lines.push('');
+  for (const p of sorted) lines.push(p.name + ': ' + p.score);
+  lines.push(winners.length > 1 ? 'Ничья!' : 'Побеждает ' + winners[0].name + '! 🏆');
+  $('endResults').innerHTML = lines.map(l => '<div style="padding:2px 0">' + l + '</div>').join('');
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  $('endOverlay').hidden = false;
+  if (botTimer) { clearTimeout(botTimer); botTimer = null; }
 }
-
-function doSkip(){
-  if (!confirm('Пропустить ход?')) return;
-  G.passes++;
-  if (!checkEnd()){
-    G.cur = (G.cur + 1) % G.players.length;
-    staged = []; selRef = null; preview = null; swapMode = false;
-    saveState(); renderAll(); afterTurn();
-  }
+function showCurtain() {
+  $('curtainName').textContent = state.players[state.cur].name;
+  $('curtain').hidden = false;
 }
+$('curtainBtn').addEventListener('click', () => { $('curtain').hidden = true; });
 
-function commitSwap(){
-  if (!swapSel.length) { showMsg('Выбери буквы для обмена.', true); return; }
-  if (G.bag.length < swapSel.length){ showMsg('В мешке недостаточно букв для обмена.', true); return; }
-  var player = G.players[G.cur];
-  for (var i=0;i<swapSel.length;i++){
-    var idx = player.rack.indexOf(swapSel[i]);
-    if (idx >= 0){ player.rack.splice(idx,1); G.bag.push(swapSel[i].ch); }
-  }
-  shuffleArr(G.bag);
-  player.rack = player.rack.concat(draw(swapSel.length));
-  G.passes++;
-  swapMode = false; swapSel = []; staged = []; selRef = null; preview = null;
-  if (!checkEnd()){
-    G.cur = (G.cur + 1) % G.players.length;
-    saveState(); renderAll(); afterTurn();
-  }
+/* ================== БОТ ================== */
+function scheduleBot() {
+  if (botTimer) clearTimeout(botTimer);
+  $('msg').textContent = state.players[state.cur].name + ' думает…';
+  botTimer = setTimeout(botTurn, 600 + Math.floor(Math.random() * 500));
 }
-
-function afterTurn(){
-  if (G.over) return;
-  if (checkEnd()) return;
-  revealed = false;
-  $('ovtitle').textContent = 'Передай устройство';
-  $('ovtext').innerHTML = 'Следующий ход: <b>' + G.players[G.cur].name + '</b>';
-  $('ovbtn').classList.remove('hidden');
-  $('overlay').classList.remove('hidden');
-}
-
-function hideOverlay(){ $('overlay').classList.add('hidden'); }
-
-function onCellClick(r, c){
-  if (G.over || !revealed) return;
-  for (var i=0;i<staged.length;i++){
-    if (staged[i].r === r && staged[i].c === c){
-      staged.splice(i,1); refresh(); return;
+function tryPlaceWord(w, r0, c0, dr, dc, cnt) {
+  const used = {};
+  const pendingArr = [];
+  if (r0 + dr * (w.length - 1) >= N || c0 + dc * (w.length - 1) >= N) return null;
+  for (let i = 0; i < w.length; i++) {
+    const r = r0 + dr * i, c = c0 + dc * i;
+    const t = state.board[r][c];
+    if (t) { if (t.ch !== w[i]) return null; }
+    else {
+      const need = w[i];
+      const avail = (cnt[need] || 0) - (used[need] || 0);
+      if (avail > 0) { used[need] = (used[need] || 0) + 1; pendingArr.push({ r, c, ch: need, blank: false }); }
+      else if ((cnt['?'] || 0) - (used['?'] || 0) > 0) { used['?'] = (used['?'] || 0) + 1; pendingArr.push({ r, c, ch: need, blank: true }); }
+      else return null;
     }
   }
-  if (G.board[r][c]) return;
-  if (selRef === null){ showMsg('Сначала выбери букву в руке.', true); return; }
-  var isJoker = selRef.ch === '?';
-  var ch = selRef.ch, blank = false;
-  if (isJoker){
-    var l = askJoker();
-    if (l === null) return;
-    ch = l; blank = true;
-  }
-  staged.push({ref: selRef, r: r, c: c, ch: ch, blank: blank});
-  selRef = null;
-  refresh();
+  if (!pendingArr.length) return null;
+  if (state.moveNo === 0 && !pendingArr.some(p => p.r === 7 && p.c === 7)) return null;
+  const ev = evaluatePlacement(pendingArr);
+  if (!ev.ok) return null;
+  return { score: ev.score, words: ev.words, pending: pendingArr };
 }
-
-function askJoker(){
-  var l = '';
-  var inp = prompt('Джокер: какую букву он изображает?', 'А');
-  if (inp === null) return null;
-  l = normWord(inp);
-  if (l.length === 1 && VALUES[l] !== undefined) return l;
-  alert('Нужна одна русская буква.');
-  return null;
-}
-
-function refresh(){
-  preview = computeMove(staged);
-  renderAll();
-}
-
-function showMsg(text, isErr){
-  var m = $('msg');
-  m.textContent = text;
-  m.className = isErr ? 'error' : '';
-}
-
-function renderBoard(){
-  for (var r=0;r<N;r++){
-    for (var c=0;c<N;c++){
-      var el = cellEls[r][c];
-      var st = null;
-      for (var i=0;i<staged.length;i++) if (staged[i].r===r && staged[i].c===c) st = staged[i];
-      var cell = G.board[r][c];
-      var key = r+','+c;
-      var cls = 'cell', mark = '', pts = '', label = '';
-      if (st){
-        cls += ' staged';
-        label = st.ch;
-        pts = st.blank ? '?' : VALUES[st.ch];
-      } else if (cell){
-        cls += ' tile';
-        label = cell.blank ? cell.ch.toLowerCase() : cell.ch;
-        pts = cell.blank ? '' : VALUES[cell.ch];
-      } else {
-        if (key === '7,7'){ cls += ' mid'; mark = '★'; }
-        else if (TW[key]){ cls += ' tw'; mark = 'Т'; }
-        else if (DW[key]){ cls += ' dw'; mark = 'Д'; }
-        else if (TL[key]){ cls += ' tl'; mark = 'т'; }
-        else if (DL[key]){ cls += ' dl'; mark = 'д'; }
-        else { cls += ' empty'; mark = ''; }
-      }
-      el.className = cls;
-      el.innerHTML = (mark ? '<span class="mark">'+mark+'</span>' : '') +
-                     label + (pts !== '' ? '<span class="pts">'+pts+'</span>' : '');
+function botFindMove() {
+  if (!WORDS_ARR.length) return null;
+  const me = state.players[state.cur];
+  const cnt = countLetters(me.rack);
+  const cands = [];
+  for (const w of WORDS_ARR) {
+    if (w.length < 2) continue;
+    const need = {}; let ok = true;
+    for (const ch of w) {
+      need[ch] = (need[ch] || 0) + 1;
+      if (need[ch] > (cnt[ch] || 0) + 3) { ok = false; break; }
     }
+    if (ok) cands.push(w);
   }
-}
-
-function renderRack(){
-  var rack = G.players[G.cur].rack;
-  var el = $('rack');
-  el.innerHTML = '';
-  for (var i=0;i<rack.length;i++){
-    (function(obj){
-      var used = false;
-      for (var k=0;k<staged.length;k++) if (staged[k].ref === obj) used = true;
-      var b = document.createElement('button');
-      var shown = obj.ch;
-      for (var k2=0;k2<staged.length;k2++) if (staged[k2].ref === obj) shown = staged[k2].ch;
-      b.className = 'tilebtn' + (used ? ' used' : '') +
-                    (!used && obj === selRef ? ' sel' : '') +
-                    (swapMode && swapSel.indexOf(obj) >= 0 ? ' swapsel' : '');
-      b.innerHTML = shown + (obj.ch === '?' ? '' : '<span class="tv">' + VALUES[obj.ch] + '</span>');
-      b.onclick = function(){
-        if (swapMode){
-          var idx = swapSel.indexOf(obj);
-          if (idx >= 0) swapSel.splice(idx,1); else swapSel.push(obj);
-        } else {
-          selRef = (selRef === obj) ? null : obj;
+  cands.sort((a, b) => b.length - a.length);
+  if (cands.length > 16000) cands.length = 16000;
+  const seen = new Set();
+  let best = null;
+  const consider = (res) => { if (res && (!best || res.score > best.score)) best = res; };
+  if (state.moveNo === 0) {
+    for (const w of cands) {
+      for (let i = 0; i < w.length; i++) {
+        for (const [dr, dc] of [[0,1],[1,0]]) {
+          const r0 = 7 - i * dr, c0 = 7 - i * dc;
+          if (r0 < 0 || c0 < 0) continue;
+          const k = r0 + ',' + c0 + ',' + dr + ',' + w;
+          if (seen.has(k)) continue; seen.add(k);
+          consider(tryPlaceWord(w, r0, c0, dr, dc, cnt));
         }
-        renderRack();
-      };
-      el.appendChild(b);
-    })(rack[i]);
-  }
-}
-
-function renderScores(){
-  var el = $('scores');
-  el.innerHTML = '';
-  for (var i=0;i<G.players.length;i++){
-    var chip = document.createElement('span');
-    chip.className = 'scorechip' + (i === G.cur && !G.over ? ' active' : '');
-    chip.textContent = G.players[i].name + ': ' + G.players[i].score;
-    el.appendChild(chip);
-  }
-}
-
-function renderPreview(){
-  var p = $('preview');
-  if (preview && preview.ok){
-    p.textContent = preview.words.join(', ') + ' — +' + preview.total +
-                    (preview.bonus ? ' (бонус +50)' : '');
-    $('confirmbtn').disabled = false;
+      }
+    }
   } else {
-    p.textContent = '';
-    $('confirmbtn').disabled = true;
-  }
-}
-
-function renderAll(){
-  if (!G) return;
-  renderBoard();
-  renderRack();
-  renderScores();
-  renderPreview();
-  $('status').textContent = 'В мешке букв: ' + G.bag.length +
-    (DICT ? ' | словарь: ' + DICT.size + ' слов' : ' | словарь не загружен — слова не проверяются');
-}
-
-function startSetup(){
-  try { localStorage.removeItem(STORE_KEY); } catch(e) {}
-  G = null; staged = []; preview = null;
-  $('final').classList.add('hidden');
-  $('game').classList.add('hidden');
-  $('setup').classList.remove('hidden');
-  buildNameInputs(2);
-}
-
-var curCount = 2;
-function buildNameInputs(n){
-  curCount = n;
-  var box = $('names');
-  box.innerHTML = '';
-  for (var i=0;i<n;i++){
-    var lbl = document.createElement('label');
-    lbl.textContent = 'Игрок ' + (i+1);
-    var inp = document.createElement('input');
-    inp.value = 'Игрок ' + (i+1);
-    inp.maxLength = 20;
-    box.appendChild(lbl); box.appendChild(inp);
-  }
-}
-
-function startGame(){
-  var names = [];
-  var inputs = $('names').querySelectorAll('input');
-  for (var i=0;i<inputs.length;i++){
-    var v = inputs[i].value.trim() || ('Игрок ' + (i+1));
-    names.push(v);
-  }
-  newGame(names);
-  $('setup').classList.add('hidden');
-  $('final').classList.add('hidden');
-  $('game').classList.remove('hidden');
-  renderAll();
-  afterTurn();
-}
-
-// --- инициализация ---
-(function(){
-  var board = $('board');
-  for (var r=0;r<N;r++){
-    var row = [];
-    for (var c=0;c<N;c++){
-      (function(rr,cc){
-        var d = document.createElement('div');
-        d.className = 'cell';
-        d.onclick = function(){ onCellClick(rr,cc); };
-        board.appendChild(d);
-        row.push(d);
-      })(r,c);
+    const occ = [];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (state.board[r][c]) occ.push([r, c]);
+    for (const w of cands) {
+      for (const [r, c] of occ) {
+        for (let i = 0; i < w.length; i++) {
+          for (const [dr, dc] of [[0,1],[1,0]]) {
+            const r0 = r - i * dr, c0 = c - i * dc;
+            if (r0 < 0 || c0 < 0 || r0 >= N || c0 >= N) continue;
+            const k = r0 + ',' + c0 + ',' + dr + ',' + w;
+            if (seen.has(k)) continue; seen.add(k);
+            consider(tryPlaceWord(w, r0, c0, dr, dc, cnt));
+          }
+        }
+      }
     }
-    cellEls.push(row);
   }
-
-  var pbtns = $('pcount').querySelectorAll('button');
-  for (var i=0;i<pbtns.length;i++){
-    (function(b){ b.onclick = function(){ buildNameInputs(parseInt(b.dataset.n,10)); }; })(pbtns[i]);
+  return best;
+}
+function botTurn() {
+  botTimer = null;
+  const me = state.players[state.cur];
+  if (!me.isBot) { render(); return; }
+  let mv = null;
+  try { mv = botFindMove(); } catch (e) { mv = null; }
+  if (mv) {
+    applyMove(mv.pending, mv);
+    save();
+    if (checkEnd()) { finish(); return; }
+    state.cur = (state.cur + 1) % state.players.length;
+    pending = []; selRack = -1;
+    save(); render();
+    const next = state.players[state.cur];
+    if (next.isBot) scheduleBot();
+    else if (state.players.filter(p => !p.isBot).length > 1) showCurtain();
+    else render();
+    return;
   }
-  $('startbtn').onclick = startGame;
-  $('confirmbtn').onclick = commitMove;
-  $('clearbtn').onclick = function(){ staged = []; selRef = null; refresh(); };
-  $('shufbtn').onclick = function(){
-    var rack = G.players[G.cur].rack;
-    shuffleArr(rack);
-    renderRack();
-  };
-  $('swapbtn').onclick = function(){
-    if (!swapMode){
-      swapMode = true; swapSel = [];
-      $('swapbtn').textContent = 'Обменять (0)';
-    } else {
-      commitSwap();
-    }
-  };
-  $('passbtn').onclick = doSkip;
-  $('newbtn').onclick = function(){
-    if (confirm('Начать новую партию? Текущая будет потеряна.')) startSetup();
-  };
-  $('ovbtn').onclick = function(){
-    revealed = true;
-    hideOverlay();
-    renderAll();
-  };
-
-  G = loadState();
-  if (G && !G.over){
-    $('setup').classList.add('hidden');
-    $('game').classList.remove('hidden');
-    renderAll();
-    revealed = false;
-    $('ovtitle').textContent = 'С возвращением!';
-    $('ovtext').innerHTML = 'Партия продолжается. Ход: <b>' + G.players[G.cur].name + '</b>';
-    $('overlay').classList.remove('hidden');
+  // хода нет: обмен двух самых дешёвых букв или пропуск
+  if (state.bag.length >= 1 && me.rack.length) {
+    const idxs = me.rack.map((ch, i) => [VALUES[ch] || 0, i]).sort((a, b) => a[0] - b[0]).slice(0, Math.min(2, state.bag.length)).map(x => x[1]);
+    const out = removeFromRack(me.rack, idxs);
+    shuffle(out);
+    state.bag.push(...out);
+    while (me.rack.length < 7 && state.bag.length) me.rack.push(state.bag.pop());
+    state.passes++;
+    $('msg').textContent = me.name + ' меняет ' + out.length + ' ' + (out.length === 1 ? 'букву' : 'буквы') + '.';
   } else {
-    startSetup();
+    state.passes++;
+    $('msg').textContent = me.name + ' пропускает ход.';
   }
+  save();
+  if (checkEnd()) { finish(); return; }
+  state.cur = (state.cur + 1) % state.players.length;
+  pending = []; selRack = -1;
+  save(); render();
+  const next = state.players[state.cur];
+  if (next.isBot) scheduleBot();
+  else if (state.players.filter(p => !p.isBot).length > 1) showCurtain();
+  else render();
+}
 
-  fetch('words.txt').then(function(r){
-    if (!r.ok) throw new Error('bad');
-    return r.text();
-  }).then(function(t){
-    DICT = new Set();
-    var lines = t.split('\n');
-    for (var i=0;i<lines.length;i++){
-      var w = normWord(lines[i]);
-      if (!w) continue;
-      var okw = true;
-      for (var j=0;j<w.length;j++) if (VALUES[w[j]] === undefined){ okw = false; break; }
-      if (okw) DICT.add(w);
-    }
-    if (DICT.size === 0) DICT = null;
-    renderAll();
-  }).catch(function(){
-    DICT = null;
-    showMsg('Словарь words.txt не загрузился — проверка слов отключена. Локально открывай через «python -m http.server», на GitHub Pages заработает сам.', true);
+/* ================== ТОСТ ================== */
+let toastT = null;
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text; t.classList.add('show');
+  if (toastT) clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ================== КНОПКИ ================== */
+$('btnCommit').addEventListener('click', () => {
+  const res = validateMove();
+  if (!res.ok) { if (res.error) toast(res.error); return; }
+  applyMove(pending, res);
+  save();
+  if (checkEnd()) { finish(); return; }
+  nextTurn();
+});
+$('btnClear').addEventListener('click', () => { pending = []; selRack = -1; render(); });
+$('btnShuffle').addEventListener('click', () => {
+  const rack = state.players[state.cur].rack;
+  shuffle(rack); renderRack();
+});
+$('btnSwap').addEventListener('click', enterSwapMode);
+$('swapCancel').addEventListener('click', exitSwapMode);
+$('swapOk').addEventListener('click', commitSwap);
+$('btnSkip').addEventListener('click', () => {
+  if (pending.length && !confirm('Отменить набранные буквы и пропустить ход?')) return;
+  pending = []; selRack = -1;
+  doSkip();
+});
+$('btnNew').addEventListener('click', () => {
+  if (!confirm('Начать новую партию? Текущая будет сброшена.')) return;
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+  $('game').hidden = true; $('endOverlay').hidden = true; $('curtain').hidden = true;
+  $('setup').hidden = false;
+});
+$('endNew').addEventListener('click', () => {
+  $('endOverlay').hidden = true;
+  $('game').hidden = true;
+  $('setup').hidden = false;
+});
+
+/* ================== СТАРТОВЫЙ ЭКРАН ================== */
+let setupHumans = 2, setupBots = 0;
+function refreshSetup() {
+  if (setupHumans < 1) setupHumans = 1;
+  if (setupHumans > 4) setupHumans = 4;
+  if (setupBots < 0) setupBots = 0;
+  if (setupBots > 3) setupBots = 3;
+  const total = setupHumans + setupBots;
+  $('humansVal').textContent = setupHumans;
+  $('botsVal').textContent = setupBots;
+  const hint = $('setupHint');
+  const btn = $('startBtn');
+  if (total < 2) { hint.textContent = 'Нужно минимум двое участников.'; btn.disabled = true; }
+  else if (total > 4) { hint.textContent = 'Максимум четыре участника.'; btn.disabled = true; }
+  else { hint.textContent = 'Итого участников: ' + total + '.'; btn.disabled = false; }
+}
+document.querySelectorAll('.picker button').forEach(b => {
+  b.addEventListener('click', () => {
+    const dh = +b.dataset.h, db = +b.dataset.b;
+    if (dh) setupHumans += dh;
+    if (db) setupBots += db;
+    refreshSetup();
   });
+});
+$('startBtn').addEventListener('click', () => newGame(setupHumans, setupBots));
+refreshSetup();
+
+/* ================== ВОССТАНОВЛЕНИЕ ПАРТИИ ================== */
+(function restore() {
+  const s = loadSaved();
+  if (!s) return;
+  state = s;
+  pending = []; selRack = -1;
+  $('setup').hidden = true;
+  $('game').hidden = false;
+  buildBoard();
+  render();
+  const cur = state.players[state.cur];
+  if (cur.isBot) scheduleBot();
+  else if (state.players.filter(p => !p.isBot).length > 1) showCurtain();
 })();
 </script>
 </body>
