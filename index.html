@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#f2e9db">
 <title>Эрудит</title>
 <style>
+:root{--cell:28px;--tile:32px}
 *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 body{margin:0;color:#3d3229;background:#f2e9db;min-height:100vh}
 .screen{display:none;max-width:640px;margin:0 auto;padding:14px;min-height:100vh;flex-direction:column}
@@ -168,7 +169,7 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
   <button id="jokerCancel" class="btn btn-ghost sm">Отмена</button>
 </div></div>
 
-<div class="ver" id="verBadge">Эрудит v0.2.8</div>
+<div class="ver" id="verBadge">Эрудит v0.2.9</div>
 
 <script>
 
@@ -481,7 +482,7 @@ function renderBoard(){
   b.style.gridTemplateColumns='repeat('+n+','+cs+'px)';
   b.style.gridTemplateRows='repeat('+n+','+cs+'px)';
   document.documentElement.style.setProperty('--cell',cs+'px');
-  const hw=$('hand').clientWidth||360;const tile=Math.min(cs*1.12,Math.floor((hw-36)/Math.max(G.rack.length,7)));document.documentElement.style.setProperty('--tile',tile+'px');
+  const hw=$('hand').clientWidth||360;const meP=G.players[G.turn],meF=(G.players.find(function(x){return x.name===NET.name})||meP);const me=(mode==='off'||mode==='hot')?meP:meF;const rn=(me&&me.rack&&me.rack.length)?me.rack.length:7;const tile=Math.min(cs*1.12,Math.floor((hw-36)/rn));document.documentElement.style.setProperty('--tile',tile+'px');
   b.innerHTML='';
   const myPls={};cur.pls.forEach(function(p){myPls[p.r+'_'+p.c]=p});
   const canPlay=canInput();
