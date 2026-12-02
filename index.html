@@ -91,7 +91,7 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
   <div class="card">
     <div class="row"><span class="lbl">Игроков за устройством</span><div class="stepper"><button id="pMinus">−</button><span id="hPlayers">2</span><button id="pPlus">+</button></div></div>
     <div class="row"><span class="lbl">Ботов</span><div class="stepper"><button id="bMinus">−</button><span id="hBots">0</span><button id="bPlus">+</button></div></div>
-    <div class="row"><span class="lbl">Размер доски</span><div class="seg" id="segSize"></div></div>
+    <div class="row"><span class="lbl">Размер доски</span><div class="stepper"><button id="sMinus">−</button><span id="hSize">15</span><button id="sPlus">+</button></div></div>
     <div class="row"><span class="lbl">Букв в руке</span><div class="seg" id="segHand"></div></div>
     <div id="dictWarn" class="warn" style="display:none">Файл words.txt не найден — слова не проверяются, боты играют по встроенному словарю. Положи words.txt рядом с игрой, чтобы включить строгую проверку.</div>
   </div>
@@ -129,7 +129,7 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
     <div id="lobbyCode" class="codebox"></div>
     <ul id="lobbyList" class="plist"></ul>
     <div id="lobbyCfg">
-      <div class="row"><span class="lbl">Размер доски</span><div class="seg" id="segSizeL"></div></div>
+      <div class="row"><span class="lbl">Размер доски</span><div class="stepper"><button id="lsMinus">−</button><span id="hLSize">15</span><button id="lsPlus">+</button></div></div>
       <div class="row"><span class="lbl">Букв в руке</span><div class="seg" id="segHandL"></div></div>
       <div class="row"><span class="lbl">Ботов</span><div class="stepper"><button id="lbMinus">−</button><span id="hLBots">0</span><button id="lbPlus">+</button></div></div>
     </div>
@@ -172,12 +172,12 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
   <button id="jokerCancel" class="btn btn-ghost sm">Отмена</button>
 </div></div>
 
-<div class="ver" id="verBadge">Эрудит v0.2.11</div>
+<div class="ver" id="verBadge">Эрудит v0.2.12</div>
 
 <script>
 
 /*ENGINE-START*/
-const VERSION='0.2.11';
+const VERSION='0.2.12';
 const LV={'А':1,'Б':3,'В':2,'Г':3,'Д':2,'Е':1,'Ё':3,'Ж':5,'З':5,'И':2,'Й':4,'К':3,'Л':2,'М':3,'Н':2,'О':1,'П':2,'Р':2,'С':2,'Т':3,'У':4,'Ф':10,'Х':5,'Ц':10,'Ч':5,'Ш':10,'Щ':10,'Ъ':10,'Ы':10,'Ь':5,'Э':10,'Ю':10,'Я':5,'?':0};
 const BAG_TILES=(function(){const d={'А':10,'Б':3,'В':5,'Г':3,'Д':5,'Е':9,'Ё':1,'Ж':2,'З':3,'И':5,'Й':4,'К':6,'Л':4,'М':6,'Н':6,'О':8,'П':5,'Р':6,'С':5,'Т':5,'У':4,'Ф':1,'Х':2,'Ц':1,'Ч':2,'Ш':2,'Щ':2,'Ъ':1,'Ы':2,'Ь':2,'Э':2,'Ю':2,'Я':5,'?':2};const a=[];for(const k in d){for(let i=0;i<d[k];i++)a.push(k)}return a})();
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
@@ -445,14 +445,14 @@ function buildSeg(el,values,current,cb){
 function refreshStart(){
   $('hPlayers').textContent=S.players;
   $('hBots').textContent=S.bots;
-  buildSeg($('segSize'),[11,13,15],S.size,function(v){S.size=v;refreshStart()});
+  $('hSize').textContent=S.size;
   buildSeg($('segHand'),[5,6,7,8,9],S.hand,function(v){S.hand=v;S.handTouched=true;refreshStart()});
   const total=S.players+S.bots;
   if(!S.handTouched)S.hand=suggestHand(total);
 }
 function refreshLobbySegs(){
   const cfg=NET.lobby;
-  buildSeg($('segSizeL'),[11,13,15],cfg.size,function(v){cfg.size=v;netSendLobby()});
+  $('hLSize').textContent=cfg.size;
   buildSeg($('segHandL'),[5,6,7,8,9],cfg.hand,function(v){cfg.hand=v;netSendLobby()});
   $('hLBots').textContent=cfg.bots;
 }
@@ -795,6 +795,8 @@ function init(){
   $('pPlus').addEventListener('click',function(){S.players=Math.min(4,S.players+1);refreshStart()});
   $('bMinus').addEventListener('click',function(){S.bots=Math.max(0,S.bots-1);refreshStart()});
   $('bPlus').addEventListener('click',function(){S.bots=Math.min(3,S.bots+1);refreshStart()});
+  $('sMinus').addEventListener('click',function(){S.size=Math.max(7,S.size-1);refreshStart()});
+  $('sPlus').addEventListener('click',function(){S.size=Math.min(30,S.size+1);refreshStart()});
   $('btnStart').addEventListener('click',function(){
     const players=[];
     for(let i=0;i<S.players;i++)players.push({name:'Игрок '+(i+1),bot:false});
@@ -810,6 +812,8 @@ function init(){
   $('btnLobbyStart').addEventListener('click',netStartGame);
   $('lbMinus').addEventListener('click',function(){if(NET.lobby){NET.lobby.bots=Math.max(0,NET.lobby.bots-1);netSendLobby();renderLobby()}});
   $('lbPlus').addEventListener('click',function(){if(NET.lobby){if(NET.lobby.list.length+NET.lobby.bots<4){NET.lobby.bots++;netSendLobby();renderLobby()}}});
+  $('lsMinus').addEventListener('click',function(){if(NET.lobby){NET.lobby.size=Math.max(7,NET.lobby.size-1);netSendLobby();refreshLobbySegs()}});
+  $('lsPlus').addEventListener('click',function(){if(NET.lobby){NET.lobby.size=Math.min(30,NET.lobby.size+1);netSendLobby();refreshLobbySegs()}});
   $('btnShare').addEventListener('click',function(){
     const txt='Вступай в комнату '+NET.code+' — открой '+location.pathname+' и введи код';
     if(navigator.share)navigator.share({text:txt}).catch(function(){});
