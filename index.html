@@ -1,835 +1,807 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#14141b">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#f2e9db">
 <title>Эрудит</title>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; padding: 0; }
-  body {
-    background: #14141b; color: #e8e6f0; min-height: 100vh;
-    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-    display: flex; flex-direction: column; align-items: center;
-  }
-  button {
-    font: inherit; border: 0; border-radius: 10px; cursor: pointer;
-    background: #2c2c3a; color: #e8e6f0; padding: 10px 14px;
-  }
-  button:active { transform: scale(0.97); }
-  button.primary { background: #3f7d4e; font-weight: 600; }
-  button.danger { background: #6e3030; }
-  button:disabled { opacity: 0.4; }
-
-  /* ---------- стартовый экран ---------- */
-  #setup {
-    max-width: 420px; width: 100%; min-height: 100vh;
-    display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 24px;
-  }
-  #setup h1 { text-align: center; font-size: 34px; margin: 0 0 4px; }
-  #setup .sub { text-align: center; color: #9a97ad; margin: 0; }
-  .picker { display: flex; align-items: center; gap: 10px; }
-  .picker .label { flex: 1; font-size: 17px; }
-  .picker button { width: 52px; height: 44px; font-size: 19px; }
-  .picker .val { width: 34px; text-align: center; font-size: 21px; font-weight: 600; }
-  #startBtn { height: 54px; font-size: 19px; }
-  .hint { color: #9a97ad; font-size: 13px; text-align: center; margin: 0; }
-  .warn { color: #d8a24a; font-size: 13px; text-align: center; margin: 0; }
-
-  /* ---------- игровой экран ---------- */
-  #game { width: 100%; max-width: 560px; padding: 6px 8px 12px; display: flex; flex-direction: column; gap: 8px; }
-  #topline { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #9a97ad; padding: 0 2px; }
-  #scorebar { display: flex; gap: 6px; flex-wrap: wrap; }
-  .chip { background: #23232e; border: 2px solid transparent; border-radius: 10px; padding: 4px 9px; font-size: 13px; }
-  .chip.active { border-color: #3f7d4e; }
-  .chip .sc { font-weight: 700; margin-left: 4px; }
-
-  #boardwrap { display: flex; justify-content: center; }
-  #board {
-    display: grid; grid-template-columns: repeat(15, 1fr);
-    width: min(96vw, 56vh, 520px); aspect-ratio: 1; gap: 1px;
-    background: #0c0c12; border-radius: 8px; overflow: hidden;
-    border: 2px solid #3a3a4c;
-  }
-  .cell {
-    position: relative; background: #23232e; display: flex; align-items: center; justify-content: center;
-    font-weight: 700; font-size: clamp(9px, 2.6vmin, 20px); user-select: none; color: #17171f;
-  }
-  .cell span.lbl { position: absolute; right: 1px; bottom: 0; font-size: clamp(5px, 1.1vmin, 9px); font-weight: 600; opacity: 0.85; }
-  .cell.tw { background: #b23a3a; }
-  .cell.dw { background: #cf7f5e; }
-  .cell.tl { background: #2f6f9f; }
-  .cell.dl { background: #4d8fb8; }
-  .cell.center { background: #8a6d3b; }
-  .cell.filled { background: #f2e3bd; color: #221c10; box-shadow: inset 0 0 0 1px #00000022; }
-  .cell.filled.blank { color: #7a6a45; }
-  .cell.pending { background: #b6e3a0; }
-  .cell.lastmove { box-shadow: inset 0 0 0 2px #3f7d4e; }
-
-  #msg { min-height: 20px; font-size: 14px; text-align: center; color: #c9c6da; }
-  #preview { min-height: 22px; font-size: 14px; text-align: center; }
-  #preview .err { color: #e07a7a; }
-  #preview .ok { color: #8fd08f; }
-
-  #rack { display: flex; justify-content: center; gap: 6px; padding: 4px 0 2px; min-height: 58px; align-items: center; }
-  .tile {
-    width: 46px; height: 50px; border-radius: 8px; background: #f2e3bd; color: #221c10;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    font-weight: 700; font-size: 22px; user-select: none; transition: transform 0.08s;
-    position: relative;
-  }
-  .tile small { position: absolute; right: 4px; bottom: 3px; font-size: 10px; font-weight: 600; color: #7a6a45; }
-  .tile.sel { transform: translateY(-6px); box-shadow: 0 4px 10px #00000066, 0 0 0 2px #f2e3bd; }
-  .tile.swap-sel { box-shadow: 0 0 0 2px #d8a24a; transform: translateY(-4px); }
-  .tile.masked { background: #2c2c3a; color: #2c2c3a; }
-
-  #controls { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-  #controls button { font-size: 14px; padding: 10px 12px; }
-  #swapbar { display: none; gap: 6px; justify-content: center; }
-  #swapbar.show { display: flex; }
-
-  .overlay {
-    position: fixed; inset: 0; background: #14141bee; z-index: 20;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center;
-  }
-  .overlay h2 { margin: 0; font-size: 24px; }
-  .overlay .big { font-size: 19px; }
-  #curtain button, #endOverlay button { height: 50px; font-size: 17px; padding: 0 24px; }
-
-  #jokerDlg { border: 0; border-radius: 14px; background: #23232e; color: #e8e6f0; padding: 16px; max-width: 320px; }
-  #jokerDlg::backdrop { background: #000000aa; }
-  #jokerGrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 10px; }
-  #jokerGrid button { height: 42px; font-size: 18px; font-weight: 700; }
-
-  #help { max-width: 560px; width: 100%; margin: 0 auto 14px; padding: 0 8px; color: #9a97ad; font-size: 13px; }
-  #help summary { cursor: pointer; text-align: center; padding: 6px; }
-  #toast {
-    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
-    background: #3a2b2b; color: #f0c9c9; border-radius: 10px; padding: 10px 16px;
-    font-size: 14px; z-index: 40; opacity: 0; transition: opacity 0.25s; pointer-events: none;
-    max-width: 90vw; text-align: center;
-  }
-  #toast.show { opacity: 1; }
-  [hidden] { display: none !important; }
+*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;color:#3d3229;background:#f2e9db;min-height:100vh}
+.screen{display:none;max-width:640px;margin:0 auto;padding:14px;min-height:100vh;flex-direction:column}
+.screen.active{display:flex}
+h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacing:1px}
+.sub{text-align:center;color:#9a8468;margin:4px 0 12px;font-size:14px}
+.card{background:#fdf6ea;border:1px solid #e4d4b8;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 4px 14px rgba(120,90,50,.08)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
+.lbl{font-size:14px;color:#6b5843;font-weight:600}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:34px;height:34px;border-radius:10px;border:1px solid #d8c6a4;background:#fff8ec;font-size:18px;color:#8a5a33;cursor:pointer}
+.stepper span{min-width:22px;text-align:center;font-weight:700;font-size:17px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{padding:8px 13px;border-radius:10px;border:1px solid #d8c6a4;background:#fff8ec;color:#6b5843;font-size:14px;cursor:pointer}
+.seg button.on{background:#c96f4a;border-color:#c96f4a;color:#fff}
+.btn{display:block;width:100%;padding:14px;border:none;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;margin:8px 0;transition:transform .1s}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.35;pointer-events:none}
+.btn-main{background:#c96f4a;color:#fff;box-shadow:0 3px 0 #a85436}
+.btn-ghost{background:#fff8ec;border:1px solid #d8c6a4;color:#8a5a33}
+.sm{padding:11px 4px;font-size:14px;margin:0}
+.warn{background:#fbeee0;border:1px solid #e8c9a0;color:#a3622d;padding:9px 12px;border-radius:10px;font-size:13px;margin:8px 0}
+.inp{width:100%;padding:12px;border-radius:10px;border:1px solid #d8c6a4;background:#fff8ec;color:#3d3229;font-size:16px;margin:4px 0 10px;outline:none}
+.codebox{font-size:30px;font-weight:800;letter-spacing:8px;text-align:center;color:#8a5a33;background:#fff8ec;border:1px solid #e4d4b8;padding:10px;border-radius:12px;margin:8px 0}
+.plist{list-style:none;padding:0;margin:10px 0}
+.plist li{background:#fff8ec;border:1px solid #e4d4b8;padding:9px 12px;border-radius:10px;margin-bottom:6px;font-size:15px;display:flex;justify-content:space-between}
+.ver{position:fixed;right:10px;bottom:8px;font-size:11px;color:#a08a68;background:rgba(255,248,236,.85);padding:4px 8px;border-radius:8px;border:1px solid #e4d4b8;z-index:50}
+#scores{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px}
+.pchip{background:#fdf6ea;border:1px solid #e4d4b8;border-radius:10px;padding:6px 10px;font-size:13px;white-space:nowrap;flex:0 0 auto}
+.pchip.on{border-color:#c96f4a;box-shadow:0 0 0 1px #c96f4a}
+.pchip .sc{font-weight:800;margin-left:6px}
+.pchip .rk{color:#9a8468;font-size:11px;margin-left:4px}
+#boardWrap{display:flex;justify-content:center;margin:4px 0}
+#board{display:grid;background:#e3d3b4;padding:5px;border-radius:12px;box-shadow:inset 0 0 0 2px #c9a878,0 6px 18px rgba(120,90,50,.18)}
+.cell{width:var(--cell);height:var(--cell);position:relative;display:flex;align-items:center;justify-content:center;background:#f6ecd8;box-shadow:inset 0 0 0 1px #e6d7ba;font-size:calc(var(--cell)*.40);font-weight:700;color:#a3937c;user-select:none;cursor:pointer}
+.cell.tw{background:#e8a08a;color:#7c3b28}.cell.dw{background:#ecc19b;color:#8a5a2a}
+.cell.tl{background:#9ec1d8;color:#2f5570}.cell.dl{background:#a9cdbd;color:#3d6b57}
+.cell .pm{position:absolute;bottom:0;right:2px;font-size:calc(var(--cell)*.19);font-weight:800;opacity:.75;line-height:1}
+.cell.filled{background:#fff8e8;box-shadow:inset 0 -3px 0 #d9c9a8,inset 0 2px 0 rgba(255,255,255,.9),0 2px 4px rgba(120,90,50,.25);color:#4a3a28}
+.cell.filled .val{position:absolute;bottom:1px;right:3px;font-size:calc(var(--cell)*.22);color:#a08a68;line-height:1}
+.cell.new{outline:2px solid #c96f4a;outline-offset:-2px}
+#status{min-height:40px;text-align:center;font-size:14px;color:#6b5843;padding:2px 8px;line-height:1.35}
+#status.err{color:#b34a2e;font-weight:600}
+#hand{display:flex;justify-content:center;gap:6px;padding:8px 0;min-height:calc(var(--cell)*1.15);flex-wrap:wrap}
+.tile{position:relative;width:var(--cell);height:var(--cell);border-radius:9px;background:linear-gradient(180deg,#fffaf0,#f2e4c6);box-shadow:inset 0 2px 0 rgba(255,255,255,.95),inset 0 -3px 0 #d9c9a8,0 3px 6px rgba(120,90,50,.28);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:calc(var(--cell)*.46);color:#4a3a28;cursor:pointer;user-select:none;transition:transform .12s}
+.tile .val{position:absolute;font-size:calc(var(--cell)*.2);color:#a08a68;transform:translate(calc(var(--cell)*.3),calc(var(--cell)*.3));line-height:1}
+.tile.picked{transform:translateY(-6px);box-shadow:inset 0 2px 0 rgba(255,255,255,.95),inset 0 -3px 0 #d9c9a8,0 6px 10px rgba(120,90,50,.35),0 0 0 2px #c96f4a}
+.actions{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:8px;margin-top:4px}
+.overlay{position:fixed;inset:0;background:rgba(60,45,30,.45);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:100;padding:18px}
+.overlay.show{display:flex}
+.overlay .card{max-width:340px;width:100%;margin:0}
+.jgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
+.jgrid button{padding:10px 0;border-radius:9px;border:1px solid #d8c6a4;background:#fff8ec;font-size:16px;font-weight:700;color:#6b5843;cursor:pointer}
+.jgrid button:active{background:#c96f4a;color:#fff}
+#handTileCount{font-size:12px;color:#9a8468;text-align:center}
 </style>
 </head>
 <body>
 
-<!-- ==================== СТАРТ ==================== -->
-<div id="setup">
-  <div>
-    <h1>Эрудит</h1>
-    <p class="sub">Русский скраббл для компании</p>
+<div id="scrStart" class="screen active">
+  <h1>Эрудит</h1>
+  <div class="sub">Словесная игра для компании</div>
+  <div class="card">
+    <div class="row"><span class="lbl">Игроков за устройством</span><div class="stepper"><button id="pMinus">−</button><span id="hPlayers">2</span><button id="pPlus">+</button></div></div>
+    <div class="row"><span class="lbl">Ботов</span><div class="stepper"><button id="bMinus">−</button><span id="hBots">0</span><button id="bPlus">+</button></div></div>
+    <div class="row"><span class="lbl">Размер доски</span><div class="seg" id="segSize"></div></div>
+    <div class="row"><span class="lbl">Букв в руке</span><div class="seg" id="segHand"></div></div>
+    <div id="dictWarn" class="warn" style="display:none">Словарь не загрузился: слова не будут проверяться, боты не смогут ходить. Нужен файл words.txt рядом с игрой.</div>
   </div>
-  <div class="picker">
-    <span class="label">Игроков за устройством</span>
-    <button data-h="-1">−</button><span class="val" id="humansVal">2</span><button data-h="1">+</button>
-  </div>
-  <div class="picker">
-    <span class="label">Ботов</span>
-    <button data-b="-1">−</button><span class="val" id="botsVal">0</span><button data-b="1">+</button>
-  </div>
-  <p class="hint" id="setupHint">Нужно минимум двое участников и не больше четырёх.</p>
-  <p class="warn" id="dictWarn" hidden>Словарь не загрузился: слова не будут проверяться, а боты не смогут ходить. Нужен файл words.txt рядом с игрой (на GitHub Pages он подхватится сам).</p>
-  <button class="primary" id="startBtn">Начать игру</button>
+  <button id="btnResume" class="btn btn-ghost" style="display:none">Продолжить партию</button>
+  <button id="btnStart" class="btn btn-main">Играть</button>
+  <button id="btnOnline" class="btn btn-ghost">Онлайн с друзьями</button>
+  <div class="sub" style="margin-top:10px;font-size:12px">Первое слово — через центр. Буквы примыкают к выложенным. Премии: ×2/×3 букве (синие/зелёные) и ×2/×3 слову (оранжевые). Все буквы за ход — бонус +50.</div>
 </div>
 
-<!-- ==================== ИГРА ==================== -->
-<div id="game" hidden>
-  <div id="topline"><span id="dictStatus">словарь…</span><span id="bagInfo"></span></div>
-  <div id="scorebar"></div>
-  <div id="boardwrap"><div id="board"></div></div>
-  <div id="msg"></div>
-  <div id="preview"></div>
-  <div id="rack"></div>
-  <div id="swapbar">
-    <button class="primary" id="swapOk">Сдать 0</button>
-    <button id="swapCancel">Отмена</button>
+<div id="scrOnline" class="screen">
+  <h1>Онлайн</h1>
+  <div class="sub">Соединение напрямую между телефонами</div>
+  <div class="card">
+    <label class="lbl">Твоё имя</label>
+    <input id="inName" class="inp" maxlength="12" placeholder="Имя">
+    <label class="lbl">Код комнаты (5 цифр)</label>
+    <input id="inCode" class="inp" inputmode="numeric" maxlength="5" placeholder="только если входишь в чужую">
+    <label class="lbl">Сеть для соединения</label>
+    <select id="selStrat" class="inp">
+      <option value="torrent">BitTorrent-трекеры</option>
+      <option value="nostr">Nostr-релеи</option>
+      <option value="mqtt">MQTT-брокеры</option>
+    </select>
+    <div id="netStatus" class="sub" style="margin:4px 0"></div>
   </div>
-  <div id="controls">
-    <button class="primary" id="btnCommit">Выложить</button>
-    <button id="btnClear">Снять</button>
-    <button id="btnShuffle">Перемешать</button>
-    <button id="btnSwap">Обменять</button>
-    <button id="btnSkip">Пропустить</button>
-    <button class="danger" id="btnNew">Новая</button>
+  <button id="btnCreate" class="btn btn-main">Создать комнату</button>
+  <button id="btnJoin" class="btn btn-ghost">Войти по коду</button>
+  <button id="btnBackOnline" class="btn btn-ghost">Назад</button>
+</div>
+
+<div id="scrLobby" class="screen">
+  <h1>Комната</h1>
+  <div class="card">
+    <div class="lbl" style="text-align:center">Код комнаты — скажи его друзьям</div>
+    <div id="lobbyCode" class="codebox"></div>
+    <ul id="lobbyList" class="plist"></ul>
+    <div id="lobbyCfg">
+      <div class="row"><span class="lbl">Размер доски</span><div class="seg" id="segSizeL"></div></div>
+      <div class="row"><span class="lbl">Букв в руке</span><div class="seg" id="segHandL"></div></div>
+      <div class="row"><span class="lbl">Ботов</span><div class="stepper"><button id="lbMinus">−</button><span id="hLBots">0</span><button id="lbPlus">+</button></div></div>
+    </div>
+    <div id="lobbyHint" class="sub" style="margin-top:6px"></div>
   </div>
-  <details id="help">
-    <summary>Как играть</summary>
-    <p>Выбери букву в руке, тапни клетку поля — буква встанет. Тап по поставленной букве возвращает её в руку. Все буквы хода — в одну линию.</p>
-    <p>Первое слово проходит через центр (8,8), дальше слова примыкают к выложенным. Премии: Т — тройное слово, Д — двойное слово, т — тройная буква, д — двойная буква (только для новых клеток). Все 7 букв за ход — бонус +50.</p>
-    <p>«Обменять» — сдать выбранные буквы в мешок и взять новые (тратит ход). Шесть пропусков подряд — конец игры. «?» — джокер: заменяет любую букву и не даёт очков.</p>
-  </details>
+  <button id="btnShare" class="btn btn-ghost sm">Позвать друзей</button>
+  <button id="btnLobbyStart" class="btn btn-main">Начать игру</button>
+  <button id="btnLobbyLeave" class="btn btn-ghost">Выйти</button>
 </div>
 
-<!-- ==================== ШТОРКА ==================== -->
-<div class="overlay" id="curtain" hidden>
-  <h2>Передай устройство</h2>
-  <p class="big">Теперь ходит: <b id="curtainName"></b></p>
-  <button class="primary" id="curtainBtn">Показать мою руку</button>
+<div id="scrGame" class="screen">
+  <div id="scores"></div>
+  <div id="boardWrap"><div id="board"></div></div>
+  <div id="status"></div>
+  <div id="hand"></div>
+  <div id="handTileCount"></div>
+  <div class="actions">
+    <button id="btnCommit" class="btn btn-main sm">Выложить</button>
+    <button id="btnClear" class="btn btn-ghost sm">Снять</button>
+    <button id="btnPass" class="btn btn-ghost sm">Пропустить</button>
+    <button id="btnNew" class="btn btn-ghost sm">Новая</button>
+  </div>
 </div>
 
-<!-- ==================== ФИНАЛ ==================== -->
-<div class="overlay" id="endOverlay" hidden>
-  <h2>Игра окончена!</h2>
-  <div id="endResults" style="width:100%; max-width:340px;"></div>
-  <button class="primary" id="endNew">Новая игра</button>
-</div>
+<div id="ovPass" class="overlay"><div class="card" style="text-align:center">
+  <div style="font-size:16px;font-weight:700;margin-bottom:4px">Передай устройство</div>
+  <div id="passName" style="margin-bottom:12px;color:#6b5843"></div>
+  <button id="btnShowHand" class="btn btn-main">Показать мою руку</button>
+</div></div>
 
-<!-- ==================== ВЫБОР БУКВЫ ДЛЯ ДЖОКЕРА ==================== -->
-<dialog id="jokerDlg">
-  <div>Что изобразит джокер?</div>
-  <div id="jokerGrid"></div>
-</dialog>
+<div id="ovOver" class="overlay"><div class="card" style="text-align:center">
+  <div style="font-size:18px;font-weight:800;margin-bottom:6px">Игра окончена!</div>
+  <div id="overText" style="color:#6b5843;margin-bottom:12px;white-space:pre-line"></div>
+  <button id="btnAgain" class="btn btn-main">Новая игра</button>
+</div></div>
 
-<div id="toast"></div>
+<div id="ovJoker" class="overlay"><div class="card">
+  <div style="text-align:center;font-weight:700;margin-bottom:4px">Что изобразит джокер?</div>
+  <div id="jokerGrid" class="jgrid"></div>
+  <button id="jokerCancel" class="btn btn-ghost sm">Отмена</button>
+</div></div>
+
+<div class="ver" id="verBadge">Эрудит v0.2.1</div>
 
 <script>
-'use strict';
-/* ================== КОНСТАНТЫ ================== */
-const N = 15;
-const VALUES = {
-  'А':1,'Б':3,'В':2,'Г':3,'Д':2,'Е':1,'Ж':5,'З':3,'И':2,'Й':2,'К':2,'Л':2,'М':3,
-  'Н':1,'О':1,'П':2,'Р':2,'С':2,'Т':2,'У':3,'Ф':8,'Х':5,'Ц':5,'Ч':5,'Ш':8,'Щ':10,
-  'Ъ':10,'Ы':10,'Ь':10,'Э':9,'Ю':9,'Я':4,'?':0
-};
-const DISTRIBUTION = {
-  'А':10,'Б':3,'В':5,'Г':3,'Д':5,'Е':9,'Ж':2,'З':5,'И':8,'Й':4,'К':6,'Л':4,'М':5,
-  'Н':6,'О':10,'П':5,'Р':5,'С':5,'Т':5,'У':4,'Ф':1,'Х':1,'Ц':1,'Ч':2,'Ш':2,'Щ':2,
-  'Ъ':1,'Ы':2,'Ь':2,'Э':1,'Ю':2,'Я':2,'?':2
-};
-const PREM = {};
-[[0,0],[0,7],[0,14],[7,0],[7,14],[14,0],[14,7],[14,14]].forEach(p => PREM[p[0]*15+p[1]] = 'tw');
-[[7,7],[1,1],[1,13],[2,2],[2,12],[3,3],[3,11],[4,4],[4,10],[10,4],[10,10],
- [11,3],[11,11],[12,2],[12,12],[13,1],[13,13]].forEach(p => PREM[p[0]*15+p[1]] = 'dw');
-[[1,5],[1,9],[5,1],[5,5],[5,9],[5,13],[9,1],[9,5],[9,9],[9,13],[13,5],[13,9]]
-  .forEach(p => PREM[p[0]*15+p[1]] = 'tl');
-[[0,3],[0,11],[2,6],[2,8],[3,0],[3,7],[3,14],[6,2],[6,6],[6,8],[6,12],[7,3],[7,11],
- [8,2],[8,6],[8,8],[8,12],[11,0],[11,7],[11,14],[12,6],[12,8],[14,3],[14,11]]
-  .forEach(p => PREM[p[0]*15+p[1]] = 'dl');
-const LETTERS = 'АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
-const SAVE_KEY = 'erudit_v2';
 
-/* ================== СЛОВАРЬ ================== */
-let WORDS = null;       // Set или null
-let WORDS_ARR = [];     // массив для бота
-(function loadDict(){
-  fetch('words.txt').then(r => {
-    if (!r.ok) throw new Error('http ' + r.status);
-    return r.text();
-  }).then(text => {
-    WORDS = new Set();
-    for (const line of text.split('\n')) {
-      const w = line.trim().toUpperCase().replace(/Ё/g, 'Е');
-      if (w) WORDS.add(w);
-    }
-    WORDS_ARR = Array.from(WORDS);
-    document.getElementById('dictStatus').textContent = 'словарь: ' + WORDS.size;
-    document.getElementById('dictWarn').hidden = true;
-  }).catch(() => {
-    WORDS = null; WORDS_ARR = [];
-    document.getElementById('dictStatus').textContent = 'без словаря';
-    document.getElementById('dictWarn').hidden = false;
-  });
-})();
-
-/* ================== СОСТОЯНИЕ ================== */
-let state = null;         // {board,bag,players,cur,moveNo,passes}
-let pending = [];         // [{r,c,ch,blank}]
-let selRack = -1;         // выбранная фишка в руке
-let swapMode = false;
-let swapSet = new Set();  // индексы фишек для обмена
-let botTimer = null;
-
-const $ = id => document.getElementById(id);
-
-function newGame(humans, bots) {
-  const bag = [];
-  for (const ch in DISTRIBUTION) for (let i = 0; i < DISTRIBUTION[ch]; i++) bag.push(ch);
-  shuffle(bag);
-  const players = [];
-  for (let i = 0; i < humans; i++) players.push({ name: 'Игрок ' + (i+1), isBot: false, rack: [], score: 0 });
-  for (let i = 0; i < bots; i++)   players.push({ name: 'Бот ' + (i+1),  isBot: true,  rack: [], score: 0 });
-  for (const p of players) p.rack = bag.splice(0, 7);
-  state = {
-    board: Array.from({length: N}, () => Array(N).fill(null)),
-    bag: bag, players: players,
-    cur: Math.floor(Math.random() * players.length),
-    moveNo: 0, passes: 0
-  };
-  pending = []; selRack = -1; swapMode = false; swapSet.clear();
-  save();
-  $('setup').hidden = true;
-  $('game').hidden = false;
-  buildBoard();
-  render();
-  const first = state.players[state.cur];
-  if (first.isBot) scheduleBot();
-  else if (state.players.filter(p => !p.isBot).length > 1) showCurtain();
+/*ENGINE-START*/
+const VERSION='0.2';
+const LV={'А':1,'Б':3,'В':2,'Г':3,'Д':2,'Е':1,'Ё':3,'Ж':5,'З':5,'И':2,'Й':4,'К':3,'Л':2,'М':3,'Н':2,'О':1,'П':2,'Р':2,'С':2,'Т':3,'У':4,'Ф':10,'Х':5,'Ц':10,'Ч':5,'Ш':10,'Щ':10,'Ъ':10,'Ы':10,'Ь':5,'Э':10,'Ю':10,'Я':5,'?':0};
+const BAG_TILES=(function(){const d={'А':10,'Б':3,'В':5,'Г':3,'Д':5,'Е':9,'Ё':1,'Ж':2,'З':3,'И':5,'Й':4,'К':6,'Л':4,'М':6,'Н':6,'О':8,'П':5,'Р':6,'С':5,'Т':5,'У':4,'Ф':1,'Х':2,'Ц':1,'Ч':2,'Ш':2,'Щ':2,'Ъ':1,'Ы':2,'Ь':2,'Э':2,'Ю':2,'Я':5,'?':2};const a=[];for(const k in d){for(let i=0;i<d[k];i++)a.push(k)}return a})();
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
+function normL(l){return l==='Ё'?'Е':l}
+function makeTile(l){return {l:l,v:LV[l]!==undefined?LV[l]:0,ch:null}}
+function buildPremiums(n){
+  const sc=(n-1)/14, c=Math.floor(n/2);
+  const src={tw:[[0,0],[0,7],[0,14],[7,0],[7,14],[14,0],[14,7],[14,14]],dw:[[1,1],[2,2],[3,3],[4,4],[1,13],[2,12],[3,11],[4,10],[13,1],[12,2],[11,3],[10,4],[13,13],[12,12],[11,11],[10,10]],tl:[[1,5],[1,9],[5,1],[5,5],[5,9],[5,13],[9,1],[9,5],[9,9],[9,13],[13,5],[13,9]],dl:[[0,3],[0,11],[2,6],[2,8],[3,0],[3,7],[3,14],[6,2],[6,6],[6,8],[6,12],[7,3],[7,11],[8,2],[8,6],[8,8],[8,12],[11,0],[11,7],[11,14],[12,6],[12,8],[14,3],[14,11]]};
+  const map={};
+  const put=function(r,cc,t){const k=r+'_'+cc;if(!map[k])map[k]=t};
+  put(c,c,'dw');
+  for(const kind in src)for(const p of src[kind]){put(Math.round(p[0]*sc),Math.round(p[1]*sc),kind)}
+  return map;
 }
-
-function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i+1)); [a[i], a[j]] = [a[j], a[i]]; } }
-
-function save() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+function newGame(cfg){
+  const n=cfg.size;
+  const st={size:n,hand:cfg.hand,center:Math.floor(n/2),prem:buildPremiums(n),board:new Array(n*n).fill(null),bag:shuffle(BAG_TILES.slice()),players:[],turn:0,passes:0,log:[],over:false};
+  cfg.players.forEach(function(p){st.players.push({name:p.name,bot:!!p.bot,score:0,rack:[]})});
+  st.players.forEach(function(p,i){drawRack(st,i)});
+  return st;
 }
-function loadSaved() {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return null;
-    const s = JSON.parse(raw);
-    if (!s || !s.players || !s.board) return null;
-    return s;
-  } catch (e) { return null; }
-}
-
-/* ================== ПОМОЩНИКИ ================== */
-function inB(r, c) { return r >= 0 && r < N && c >= 0 && c < N; }
-function key(r, c) { return r * 15 + c; }
-function countLetters(arr) {
-  const m = {};
-  for (const ch of arr) m[ch] = (m[ch] || 0) + 1;
-  return m;
-}
-function tileAt(r, c, pmap) {
-  if (pmap) { const p = pmap.get(key(r, c)); if (p) return p; }
-  return state.board[r][c];
-}
-function extent(r, c, dr, dc, pmap) {
-  let r1 = r, c1 = c, r2 = r, c2 = c;
-  for (;;) { const nr = r1+dr, nc = c1+dc; if (!inB(nr,nc) || !tileAt(nr,nc,pmap)) break; r1 = nr; c1 = nc; }
-  for (;;) { const nr = r2-dr, nc = c2-dc; if (!inB(nr,nc) || !tileAt(nr,nc,pmap)) break; r2 = nr; c2 = nc; }
-  const cells = [];
-  for (let rr = r2, cc = c2; ;) { cells.push([rr, cc]); if (rr === r1 && cc === c1) break; rr += dr; cc += dc; }
+function drawRack(st,pi){const p=st.players[pi];while(p.rack.length<st.hand&&st.bag.length){p.rack.push(makeTile(st.bag.pop()))}}
+function cellAt(st,r,c){return st.board[r*st.size+c]}
+function isBlankBoard(st){for(let i=0;i<st.board.length;i++){if(st.board[i])return false}return true}
+function wordOk(w){if(!DICT.size)return true;let s='';for(const ch of w)s+=normL(ch);return DICT.has(s)}
+function lineFrom(st,allCells,r,c,dr,dc){
+  const cells=[];let rr=r,cc=c;
+  for(;;){rr-=dr;cc-=dc;const t=cellAt(st,rr,cc),p=allCells[rr+'_'+cc];if(t||p)cells.unshift({tile:p?p.tile:t,isNew:!!p,r:rr,c:cc});else break}
+  cells.push({tile:allCells[r+'_'+c]?allCells[r+'_'+c].tile:cellAt(st,r,c),isNew:!!allCells[r+'_'+c],r:r,c:c});
+  rr=r;cc=c;
+  for(;;){rr+=dr;cc+=dc;const t=cellAt(st,rr,cc),p=allCells[rr+'_'+cc];if(t||p)cells.push({tile:p?p.tile:t,isNew:!!p,r:rr,c:cc});else break}
   return cells;
 }
-function scoreWord(cells, pmap) {
-  let sum = 0, mult = 1;
-  for (const [r, c] of cells) {
-    const t = tileAt(r, c, pmap);
-    let v = t.blank ? 0 : (VALUES[t.ch] || 0);
-    const k = key(r, c);
-    if (pmap.has(k)) {
-      const pr = PREM[k];
-      if (pr === 'dl') v *= 2; else if (pr === 'tl') v *= 3;
-      else if (pr === 'dw') mult *= 2; else if (pr === 'tw') mult *= 3;
-    }
-    sum += v;
+function validate(st,pls){
+  const n=st.size;
+  if(!pls.length)return{ok:false,msg:'Поставь буквы на поле'};
+  const seen={};
+  for(const p of pls){
+    const k=p.r+'_'+p.c;
+    if(seen[k])return{ok:false,msg:'Две буквы на одну клетку'};
+    seen[k]=1;
+    if(p.r<0||p.c<0||p.r>=n||p.c>=n)return{ok:false,msg:'Выход за границы поля'};
+    if(p.tile.l==='?'&&!p.tile.ch)return{ok:false,msg:'Выбери букву для джокера'};
+    if(cellAt(st,p.r,p.c))return{ok:false,msg:'Клетка занята'};
   }
-  return sum * mult;
+  const rows={},cols={};pls.forEach(function(p){rows[p.r]=1;cols[p.c]=1});
+  let dir=null;
+  if(pls.length>1){
+    const nr=Object.keys(rows).length,nc=Object.keys(cols).length;
+    if(nr===1)dir='h';else if(nc===1)dir='v';else return{ok:false,msg:'Буквы должны стоять в одну линию'};
+  }
+  const first=isBlankBoard(st);
+  if(first){
+    if(!pls.some(function(p){return p.r===st.center&&p.c===st.center}))return{ok:false,msg:'Первое слово должно пройти через центр'};
+    if(pls.length<2)return{ok:false,msg:'Нужно минимум две буквы'};
+    if(!dir)dir='h';
+  }else{
+    let touched=false;
+    for(const p of pls){
+      const nb=[[1,0],[-1,0],[0,1],[0,-1]];
+      for(const d of nb){if(cellAt(st,p.r+d[0],p.c+d[1])){touched=true;break}}
+      if(touched)break;
+    }
+    if(!touched)return{ok:false,msg:'Слово должно примыкать к выложенным'};
+  }
+  const allCells={};pls.forEach(function(p){allCells[p.r+'_'+p.c]=p});
+  const formed=[];
+  if(dir){
+    const idx=pls.map(function(p){return dir==='h'?p.c:p.r});
+    const mn=Math.min.apply(null,idx),mx=Math.max.apply(null,idx);
+    for(let i=mn;i<=mx;i++){
+      const rr=dir==='h'?pls[0].r:i, cc=dir==='h'?i:pls[0].c;
+      if(!cellAt(st,rr,cc)&&!allCells[rr+'_'+cc])return{ok:false,msg:'Между буквами разрыв'};
+    }
+    const sr=dir==='h'?pls[0].r:mn, sc=dir==='h'?mn:pls[0].c;
+    formed.push(lineFrom(st,allCells,sr,sc,dir==='h'?0:1,dir==='h'?1:0));
+  }
+  const perps=dir?(dir==='h'?[[1,0]]:[[0,1]]):[[1,0],[0,1]];
+  for(const p of pls)for(const d of perps){
+    const cw=lineFrom(st,allCells,p.r,p.c,d[0],d[1]);
+    if(cw.length>=2)formed.push(cw);
+  }
+  const words=[];
+  for(const cells of formed){
+    let sum=0,mult=1;
+    for(const cell of cells){
+      if(cell.isNew){
+        const pm=st.prem[cell.r+'_'+cell.c];
+        let lv=cell.tile.v;
+        if(pm==='dl')lv*=2;else if(pm==='tl')lv*=3;
+        if(pm==='dw')mult*=2;else if(pm==='tw')mult*=3;
+        sum+=lv;
+      }else sum+=cell.tile.v;
+    }
+    let text='';for(const cell of cells)text+=cell.tile.ch||cell.tile.l;
+    words.push({text:text,val:cells.length>1?sum*mult:0});
+  }
+  for(const w of words){
+    if(w.val>0&&!wordOk(w.text))return{ok:false,msg:'Слова «'+w.text+'» нет в словаре'};
+  }
+  let score=0;for(const w of words)score+=w.val;
+  if(pls.length===st.hand)score+=50;
+  return{ok:true,score:score,words:words.filter(function(w){return w.val>0}).map(function(w){return w.text})};
 }
-function plural(n) {
-  const m10 = n % 10, m100 = n % 100;
-  if (m10 === 1 && m100 !== 11) return 'очко';
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'очка';
-  return 'очков';
+function commit(st,pi,pls,val){
+  const n=st.size;
+  for(const p of pls){st.board[p.r*n+p.c]={l:p.tile.l,v:p.tile.v,ch:p.tile.l==='?'?p.tile.ch:null}}
+  const rack=st.players[pi].rack;
+  for(const p of pls){
+    let idx=-1;
+    for(let k=0;k<rack.length;k++){
+      const t=rack[k];
+      if(t.l===p.tile.l&&t.v===p.tile.v&&((t.ch||'')===(p.tile.ch||''))){idx=k;break}
+    }
+    if(idx>=0)rack.splice(idx,1);
+  }
+  drawRack(st,pi);
+  st.players[pi].score+=val.score;
+  st.passes=0;
+  st.log.unshift(st.players[pi].name+': '+val.words.join(', ')+' +'+val.score);
+  if(st.log.length>8)st.log.length=8;
+  if(!st.players[pi].rack.length&&!st.bag.length){endGame(st);return}
+  st.turn=(st.turn+1)%st.players.length;
 }
+function doPass(st){
+  st.passes++;
+  st.log.unshift(st.players[st.turn].name+': пропуск');
+  if(st.log.length>8)st.log.length=8;
+  if(st.passes>=6){endGame(st);return}
+  st.turn=(st.turn+1)%st.players.length;
+}
+function endGame(st){
+  st.over=true;
+  for(const p of st.players){
+    let pen=0;for(const t of p.rack)pen+=t.v;
+    p.score-=pen;p.rack=[];
+  }
+  let best=st.players[0];
+  for(const p of st.players)if(p.score>best.score)best=p;
+  st.log.unshift('Игра окончена. Победил '+best.name+' — '+best.score+' очк.');
+}
+let DICT=new Set();
+function setDict(arr){DICT=new Set(arr)}
+function loadDict(){
+  return fetch('./words.txt?r='+Date.now(),{cache:'no-store'})
+    .then(function(r){if(!r.ok)throw 0;return r.text()})
+    .then(function(txt){
+      const lines=txt.split(/\r?\n/);
+      setDict(lines.map(function(w){return w.trim().toUpperCase()}).filter(Boolean));
+    })
+    .catch(function(){DICT=new Set()});
+}
+/*ENGINE-END*/
 
-/* ================== ПРОВЕРКА И ПОДСЧЁТ ХОДА ==================
-   Общая для игрока (живой предпросмотр) и бота. */
-function evaluatePlacement(pendingArr) {
-  if (!pendingArr.length) return { ok: false, error: '' };
-  const vertical = pendingArr.every(p => p.c === pendingArr[0].c);
-  const pmap = new Map(pendingArr.map(p => [key(p.r, p.c), p]));
-  const dr = vertical ? 1 : 0, dc = vertical ? 0 : 1;
-  const formed = [];
-  const mainCells = extent(pendingArr[0].r, pendingArr[0].c, dr, dc, pmap);
-  if (mainCells.length >= 2) formed.push(mainCells);
-  const pd = vertical ? [0, 1] : [1, 0];
-  for (const p of pendingArr) {
-    const cells = extent(p.r, p.c, pd[0], pd[1], pmap);
-    if (cells.length >= 2) formed.push(cells);
-  }
-  if (!formed.length) return { ok: false, error: 'Не образуется ни одного слова из двух букв.' };
-  if (WORDS) {
-    for (const cells of formed) {
-      const w = cells.map(([r, c]) => tileAt(r, c, pmap).ch).join('');
-      if (!WORDS.has(w)) return { ok: false, error: 'Слова «' + w + '» нет в словаре.' };
+/*BOT-START*/
+function rackMap(rack){
+  const m={};let j=0;
+  for(const t of rack){if(t.l==='?')j++;else{const k=normL(t.l);m[k]=(m[k]||0)+1}}
+  return{m:m,j:j};
+}
+function botFindMove(st,pi){
+  const rack=st.players[pi].rack;
+  if(!rack.length)return null;
+  const rm=rackMap(rack);
+  const n=st.size, first=isBlankBoard(st);
+  const bl={};
+  for(let i=0;i<st.board.length;i++){const t=st.board[i];if(t){const L=normL(t.ch||t.l);bl[L]=(bl[L]||0)+1}}
+  const cands=[];
+  for(const w of DICT){
+    if(w.length<2||w.length>rack.length+12)continue;
+    const need={};let ok=true;
+    for(let i=0;i<w.length;i++){const k=normL(w[i]);need[k]=(need[k]||0)+1}
+    let wild=rm.j;
+    for(const k in need){
+      const have=(rm.m[k]||0)+(bl[k]||0);
+      if(need[k]>have){const d2=need[k]-have;if(wild>=d2)wild-=d2;else{ok=false;break}}
     }
+    if(ok)cands.push(w);
   }
-  let total = 0;
-  for (const cells of formed) total += scoreWord(cells, pmap);
-  if (pendingArr.length === 7) total += 50;
-  return { ok: true, score: total, words: formed.map(cells => cells.map(([r, c]) => tileAt(r, c, pmap).ch).join('')) };
-}
-
-/* Полная проверка хода игрока: линия, рука, центр/примыкание, затем evaluatePlacement */
-function validateMove() {
-  if (!pending.length) return { ok: false, error: '' };
-  const me = state.players[state.cur];
-  const sameRow = pending.every(p => p.r === pending[0].r);
-  const sameCol = pending.every(p => p.c === pending[0].c);
-  if (!sameRow && !sameCol) return { ok: false, error: 'Все буквы хода должны стоять в одну линию.' };
-  const cnt = countLetters(me.rack);
-  const used = {};
-  for (const p of pending) { const k = p.blank ? '?' : p.ch; used[k] = (used[k] || 0) + 1; }
-  for (const k in used) if ((cnt[k] || 0) < used[k]) return { ok: false, error: 'В руке нет столько букв «' + (k === '?' ? '?' : k) + '».' };
-  for (const p of pending) if (state.board[p.r][p.c]) return { ok: false, error: 'Клетка занята.' };
-  if (state.moveNo === 0) {
-    if (!pending.some(p => p.r === 7 && p.c === 7))
-      return { ok: false, error: 'Первое слово должно пройти через центр (8,8).' };
-  } else {
-    let touch = false;
-    for (const p of pending) {
-      for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
-        const nr = p.r + dr, nc = p.c + dc;
-        if (inB(nr, nc) && state.board[nr][nc]) { touch = true; break; }
-      }
-      if (touch) break;
-    }
-    if (!touch) return { ok: false, error: 'Слово должно примыкать к выложенным буквам.' };
-  }
-  return evaluatePlacement(pending);
-}
-
-/* ================== РЕНДЕР ================== */
-const cellEls = [];
-function buildBoard() {
-  const b = $('board');
-  b.innerHTML = '';
-  cellEls.length = 0;
-  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-    const d = document.createElement('div');
-    d.className = 'cell';
-    d.dataset.r = r; d.dataset.c = c;
-    d.addEventListener('click', onCellClick);
-    b.appendChild(d);
-    cellEls.push(d);
-  }
-}
-function premiumLabel(k) {
-  const pr = PREM[k];
-  if (pr === 'tw') return ['×3', 'слово'];
-  if (pr === 'dw') return ['×2', 'слово'];
-  if (pr === 'tl') return ['×3', 'буква'];
-  if (pr === 'dl') return ['×2', 'буква'];
-  return null;
-}
-function renderBoard() {
-  const pmap = new Map(pending.map(p => [key(p.r, p.c), p]));
-  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-    const el = cellEls[r * N + c];
-    const k = key(r, c);
-    const t = tileAt(r, c, pmap);
-    el.className = 'cell';
-    el.innerHTML = '';
-    if (t) {
-      el.classList.add('filled');
-      if (t.blank) el.classList.add('blank');
-      if (pmap.has(k)) el.classList.add('pending');
-      el.textContent = t.blank ? t.ch.toLowerCase() : t.ch;
-    } else if (PREM[k]) {
-      const pr = PREM[k];
-      el.classList.add(pr);
-      if (k === 7*15+7 && state.moveNo === 0) { el.classList.add('center'); el.textContent = '★'; }
-      else { const lbl = premiumLabel(k); const s = document.createElement('span'); s.className = 'lbl'; s.textContent = lbl[0]; el.appendChild(s); }
-    }
-  }
-}
-function renderScores() {
-  const bar = $('scorebar');
-  bar.innerHTML = '';
-  state.players.forEach((p, i) => {
-    const d = document.createElement('div');
-    d.className = 'chip' + (i === state.cur ? ' active' : '');
-    d.textContent = p.name + ':';
-    const s = document.createElement('span'); s.className = 'sc'; s.textContent = p.score;
-    d.appendChild(s);
-    bar.appendChild(d);
-  });
-}
-function renderRack() {
-  const me = state.players[state.cur];
-  const rack = $('rack');
-  rack.innerHTML = '';
-  if (me.isBot) {
-    for (let i = 0; i < 7; i++) {
-      const d = document.createElement('div');
-      d.className = 'tile masked'; d.textContent = '?';
-      rack.appendChild(d);
-    }
-    return;
-  }
-  me.rack.forEach((ch, i) => {
-    const d = document.createElement('div');
-    d.className = 'tile' + (i === selRack ? ' sel' : '') + (swapMode && swapSet.has(i) ? ' swap-sel' : '');
-    d.textContent = ch === '?' ? '?' : ch;
-    const s = document.createElement('small'); s.textContent = VALUES[ch] || 0;
-    d.appendChild(s);
-    d.addEventListener('click', () => onRackClick(i));
-    rack.appendChild(d);
-  });
-}
-function renderPreview() {
-  const pv = $('preview');
-  if (state.players[state.cur].isBot || !pending.length) { pv.innerHTML = ''; return; }
-  const res = validateMove();
-  if (res.ok) {
-    pv.innerHTML = '<span class="ok">' + res.words.join(', ') + ' — +' + res.score + ' ' + plural(res.score) + '</span>';
-    $('btnCommit').disabled = false;
-  } else {
-    pv.innerHTML = res.error ? '<span class="err">' + res.error + '</span>' : '';
-    $('btnCommit').disabled = true;
-  }
-}
-function render() {
-  renderBoard(); renderScores(); renderRack(); renderPreview();
-  $('bagInfo').textContent = 'в мешке: ' + state.bag.length;
-  const me = state.players[state.cur];
-  const botTurn = me.isBot;
-  $('btnCommit').disabled = botTurn || !pending.length;
-  $('btnClear').disabled = botTurn || !pending.length;
-  $('btnShuffle').disabled = botTurn || swapMode;
-  $('btnSwap').disabled = botTurn;
-  $('btnSkip').disabled = botTurn;
-  $('swapbar').classList.toggle('show', swapMode);
-  $('controls').style.visibility = botTurn ? 'hidden' : 'visible';
-}
-
-/* ================== ВВОД ИГРОКА ================== */
-function onRackClick(i) {
-  if (state.players[state.cur].isBot) return;
-  if (swapMode) {
-    if (swapSet.has(i)) swapSet.delete(i); else swapSet.add(i);
-    $('swapOk').textContent = 'Сдать ' + swapSet.size;
-    $('swapOk').disabled = swapSet.size === 0 || swapSet.size > state.bag.length;
-    renderRack();
-    return;
-  }
-  selRack = (selRack === i) ? -1 : i;
-  renderRack();
-}
-function onCellClick(e) {
-  if (state.players[state.cur].isBot) return;
-  const r = +e.currentTarget.dataset.r, c = +e.currentTarget.dataset.c;
-  // тап по поставленной — вернуть в руку
-  for (let i = 0; i < pending.length; i++) {
-    if (pending[i].r === r && pending[i].c === c) {
-      pending.splice(i, 1);
-      render(); return;
-    }
-  }
-  if (state.board[r][c]) return;
-  if (selRack < 0) { toast('Сначала выбери букву в руке'); return; }
-  const me = state.players[state.cur];
-  const ch = me.rack[selRack];
-  const place = (letter) => {
-    pending.push({ r, c, ch: letter, blank: ch === '?' });
-    selRack = -1;
-    render();
-  };
-  if (ch === '?') {
-    const dlg = $('jokerDlg');
-    const grid = $('jokerGrid');
-    grid.innerHTML = '';
-    for (const L of LETTERS) {
-      const b = document.createElement('button');
-      b.textContent = L;
-      b.addEventListener('click', () => { dlg.close(); place(L); });
-      grid.appendChild(b);
-    }
-    dlg.showModal();
-  } else place(ch);
-}
-
-/* ================== ХОДЫ ================== */
-function applyMove(pendingArr, res) {
-  const me = state.players[state.cur];
-  for (const p of pendingArr) state.board[p.r][p.c] = { ch: p.ch, blank: p.blank };
-  const rack = me.rack;
-  for (const p of pendingArr) {
-    const idx = rack.indexOf(p.blank ? '?' : p.ch);
-    if (idx >= 0) rack.splice(idx, 1);
-  }
-  while (rack.length < 7 && state.bag.length) rack.push(state.bag.pop());
-  me.score += res.score;
-  state.moveNo++; state.passes = 0;
-  $('msg').textContent = me.name + ': ' + res.words.join(', ') + ' — +' + res.score + ' ' + plural(res.score);
-  pending = []; selRack = -1;
-}
-function doSkip() {
-  state.passes++;
-  $('msg').textContent = state.players[state.cur].name + ' пропускает ход.';
-  nextTurn();
-}
-function removeFromRack(rack, idxs) {
-  idxs.sort((a, b) => b - a);
-  const out = [];
-  for (const i of idxs) { out.push(rack[i]); rack.splice(i, 1); }
-  return out;
-}
-function commitSwap() {
-  const me = state.players[state.cur];
-  const idxs = Array.from(swapSet);
-  if (!idxs.length || idxs.length > state.bag.length) return;
-  const out = removeFromRack(me.rack, idxs);
-  shuffle(out);
-  state.bag.push(...out);
-  while (me.rack.length < 7 && state.bag.length) me.rack.push(state.bag.pop());
-  state.passes++;
-  $('msg').textContent = me.name + ' меняет ' + out.length + ' ' + (out.length === 1 ? 'букву' : 'буквы') + '.';
-  exitSwapMode();
-  nextTurn();
-}
-function enterSwapMode() {
-  swapMode = true; swapSet.clear();
-  $('btnSwap').hidden = true;
-  $('swapbar').classList.add('show');
-  $('swapOk').textContent = 'Сдать 0';
-  $('swapOk').disabled = true;
-  renderRack();
-}
-function exitSwapMode() {
-  swapMode = false; swapSet.clear();
-  $('btnSwap').hidden = false;
-  $('swapbar').classList.remove('show');
-  render();
-}
-function nextTurn() {
-  if (checkEnd()) { finish(); return; }
-  state.cur = (state.cur + 1) % state.players.length;
-  pending = []; selRack = -1;
-  save(); render();
-  const next = state.players[state.cur];
-  if (next.isBot) scheduleBot();
-  else if (state.players.filter(p => !p.isBot).length > 1) showCurtain();
-}
-function checkEnd() {
-  if (state.bag.length === 0 && state.players.some(p => p.rack.length === 0)) return true;
-  if (state.passes >= 6) return true;
-  return false;
-}
-function finish() {
-  const lines = [];
-  for (const p of state.players) {
-    const rest = p.rack.reduce((s, ch) => s + (VALUES[ch] || 0), 0);
-    p.score -= rest;
-    if (rest > 0) lines.push(p.name + ': остаток в руке −' + rest);
-  }
-  const sorted = state.players.slice().sort((a, b) => b.score - a.score);
-  const best = sorted[0].score;
-  const winners = sorted.filter(p => p.score === best);
-  lines.push('');
-  for (const p of sorted) lines.push(p.name + ': ' + p.score);
-  lines.push(winners.length > 1 ? 'Ничья!' : 'Побеждает ' + winners[0].name + '! 🏆');
-  $('endResults').innerHTML = lines.map(l => '<div style="padding:2px 0">' + l + '</div>').join('');
-  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-  $('endOverlay').hidden = false;
-  if (botTimer) { clearTimeout(botTimer); botTimer = null; }
-}
-function showCurtain() {
-  $('curtainName').textContent = state.players[state.cur].name;
-  $('curtain').hidden = false;
-}
-$('curtainBtn').addEventListener('click', () => { $('curtain').hidden = true; });
-
-/* ================== БОТ ================== */
-function scheduleBot() {
-  if (botTimer) clearTimeout(botTimer);
-  $('msg').textContent = state.players[state.cur].name + ' думает…';
-  botTimer = setTimeout(botTurn, 600 + Math.floor(Math.random() * 500));
-}
-function tryPlaceWord(w, r0, c0, dr, dc, cnt) {
-  const used = {};
-  const pendingArr = [];
-  if (r0 + dr * (w.length - 1) >= N || c0 + dc * (w.length - 1) >= N) return null;
-  for (let i = 0; i < w.length; i++) {
-    const r = r0 + dr * i, c = c0 + dc * i;
-    const t = state.board[r][c];
-    if (t) { if (t.ch !== w[i]) return null; }
-    else {
-      const need = w[i];
-      const avail = (cnt[need] || 0) - (used[need] || 0);
-      if (avail > 0) { used[need] = (used[need] || 0) + 1; pendingArr.push({ r, c, ch: need, blank: false }); }
-      else if ((cnt['?'] || 0) - (used['?'] || 0) > 0) { used['?'] = (used['?'] || 0) + 1; pendingArr.push({ r, c, ch: need, blank: true }); }
-      else return null;
-    }
-  }
-  if (!pendingArr.length) return null;
-  if (state.moveNo === 0 && !pendingArr.some(p => p.r === 7 && p.c === 7)) return null;
-  const ev = evaluatePlacement(pendingArr);
-  if (!ev.ok) return null;
-  return { score: ev.score, words: ev.words, pending: pendingArr };
-}
-function botFindMove() {
-  if (!WORDS_ARR.length) return null;
-  const me = state.players[state.cur];
-  const cnt = countLetters(me.rack);
-  const cands = [];
-  for (const w of WORDS_ARR) {
-    if (w.length < 2) continue;
-    const need = {}; let ok = true;
-    for (const ch of w) {
-      need[ch] = (need[ch] || 0) + 1;
-      if (need[ch] > (cnt[ch] || 0) + 3) { ok = false; break; }
-    }
-    if (ok) cands.push(w);
-  }
-  cands.sort((a, b) => b.length - a.length);
-  if (cands.length > 16000) cands.length = 16000;
-  const seen = new Set();
-  let best = null;
-  const consider = (res) => { if (res && (!best || res.score > best.score)) best = res; };
-  if (state.moveNo === 0) {
-    for (const w of cands) {
-      for (let i = 0; i < w.length; i++) {
-        for (const [dr, dc] of [[0,1],[1,0]]) {
-          const r0 = 7 - i * dr, c0 = 7 - i * dc;
-          if (r0 < 0 || c0 < 0) continue;
-          const k = r0 + ',' + c0 + ',' + dr + ',' + w;
-          if (seen.has(k)) continue; seen.add(k);
-          consider(tryPlaceWord(w, r0, c0, dr, dc, cnt));
+  let best=null;
+  for(const w of cands){
+    const wl=w.length;
+    for(const dir of [0,1]){
+      const dr=dir,dc=1-dir;
+      for(let r0=0;r0<n;r0++)for(let c0=0;c0<n;c0++){
+        const er=r0+dr*(wl-1),ec=c0+dc*(wl-1);
+        if(er>=n||ec>=n)continue;
+        if(first){
+          const lo=Math.min(r0,er),hi=Math.max(r0,er),lc=Math.min(c0,ec),hc=Math.max(c0,ec);
+          if(!(dr? (c0===st.center) : (r0===st.center)))continue;
+          if(dr){if(!(lo<=st.center&&st.center<=hi))continue}else{if(!(lc<=st.center&&st.center<=hc))continue}
         }
-      }
-    }
-  } else {
-    const occ = [];
-    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (state.board[r][c]) occ.push([r, c]);
-    for (const w of cands) {
-      for (const [r, c] of occ) {
-        for (let i = 0; i < w.length; i++) {
-          for (const [dr, dc] of [[0,1],[1,0]]) {
-            const r0 = r - i * dr, c0 = c - i * dc;
-            if (r0 < 0 || c0 < 0 || r0 >= N || c0 >= N) continue;
-            const k = r0 + ',' + c0 + ',' + dr + ',' + w;
-            if (seen.has(k)) continue; seen.add(k);
-            consider(tryPlaceWord(w, r0, c0, dr, dc, cnt));
+        let ok=true,wild=rm.j;const used={};let covers=false,adj=false;
+        const cells=[];
+        for(let i=0;i<wl;i++){
+          const rr=r0+dr*i,cc=c0+dc*i;
+          const t=cellAt(st,rr,cc);
+          if(t){
+            if(normL(t.ch||t.l)!==normL(w[i])){ok=false;break}
+            covers=true;
+          }else{
+            const k=normL(w[i]);
+            if((rm.m[k]||0)-(used[k]||0)>0)used[k]=(used[k]||0)+1;
+            else if(wild>0){wild--;cells.push([rr,cc,true])}
+            else{ok=false;break}
+            if(!cells.length||cells[cells.length-1][0]!==rr||cells[cells.length-1][1]!==cc)cells.push([rr,cc,false]);
+            if(!adj){
+              const nb=[[1,0],[-1,0],[0,1],[0,-1]];
+              for(const d2 of nb){if(cellAt(st,rr+d2[0],cc+d2[1])){adj=true;break}}
+            }
           }
         }
+        if(!ok)continue;
+        if(!first&&!covers&&!adj)continue;
+        if(!cells.length)continue;
+        const byCell={};for(const cc of cells)byCell[cc[0]+'_'+cc[1]]=true;
+        const pls=[];
+        for(let i=0;i<wl;i++){
+          const rr=r0+dr*i,cc=c0+dc*i;
+          if(!byCell[rr+'_'+cc])continue;
+          let jok=false;
+          for(const cc2 of cells)if(cc2[0]===rr&&cc2[1]===cc&&cc2[2])jok=true;
+          const tile=jok?{l:'?',v:0,ch:w[i]}:{l:w[i],v:LV[w[i]]||0,ch:null};
+          pls.push({r:rr,c:cc,tile:tile});
+        }
+        const val=validate(st,pls);
+        if(val.ok&&(!best||val.score>best.val.score))best={pls:pls,val:val};
       }
     }
   }
   return best;
 }
-function botTurn() {
-  botTimer = null;
-  const me = state.players[state.cur];
-  if (!me.isBot) { render(); return; }
-  let mv = null;
-  try { mv = botFindMove(); } catch (e) { mv = null; }
-  if (mv) {
-    applyMove(mv.pending, mv);
-    save();
-    if (checkEnd()) { finish(); return; }
-    state.cur = (state.cur + 1) % state.players.length;
-    pending = []; selRack = -1;
-    save(); render();
-    const next = state.players[state.cur];
-    if (next.isBot) scheduleBot();
-    else if (state.players.filter(p => !p.isBot).length > 1) showCurtain();
-    else render();
-    return;
-  }
-  // хода нет: обмен двух самых дешёвых букв или пропуск
-  if (state.bag.length >= 1 && me.rack.length) {
-    const idxs = me.rack.map((ch, i) => [VALUES[ch] || 0, i]).sort((a, b) => a[0] - b[0]).slice(0, Math.min(2, state.bag.length)).map(x => x[1]);
-    const out = removeFromRack(me.rack, idxs);
-    shuffle(out);
-    state.bag.push(...out);
-    while (me.rack.length < 7 && state.bag.length) me.rack.push(state.bag.pop());
-    state.passes++;
-    $('msg').textContent = me.name + ' меняет ' + out.length + ' ' + (out.length === 1 ? 'букву' : 'буквы') + '.';
-  } else {
-    state.passes++;
-    $('msg').textContent = me.name + ' пропускает ход.';
-  }
-  save();
-  if (checkEnd()) { finish(); return; }
-  state.cur = (state.cur + 1) % state.players.length;
-  pending = []; selRack = -1;
-  save(); render();
-  const next = state.players[state.cur];
-  if (next.isBot) scheduleBot();
-  else if (state.players.filter(p => !p.isBot).length > 1) showCurtain();
-  else render();
+function botPlay(st){
+  const mv=botFindMove(st,st.turn);
+  if(mv)commit(st,st.turn,mv.pls,mv.val);else doPass(st);
 }
+/*BOT-END*/
 
-/* ================== ТОСТ ================== */
-let toastT = null;
-function toast(text) {
-  const t = $('toast');
-  t.textContent = text; t.classList.add('show');
-  if (toastT) clearTimeout(toastT);
-  toastT = setTimeout(() => t.classList.remove('show'), 2200);
-}
 
-/* ================== КНОПКИ ================== */
-$('btnCommit').addEventListener('click', () => {
-  const res = validateMove();
-  if (!res.ok) { if (res.error) toast(res.error); return; }
-  applyMove(pending, res);
-  save();
-  if (checkEnd()) { finish(); return; }
-  nextTurn();
-});
-$('btnClear').addEventListener('click', () => { pending = []; selRack = -1; render(); });
-$('btnShuffle').addEventListener('click', () => {
-  const rack = state.players[state.cur].rack;
-  shuffle(rack); renderRack();
-});
-$('btnSwap').addEventListener('click', enterSwapMode);
-$('swapCancel').addEventListener('click', exitSwapMode);
-$('swapOk').addEventListener('click', commitSwap);
-$('btnSkip').addEventListener('click', () => {
-  if (pending.length && !confirm('Отменить набранные буквы и пропустить ход?')) return;
-  pending = []; selRack = -1;
-  doSkip();
-});
-$('btnNew').addEventListener('click', () => {
-  if (!confirm('Начать новую партию? Текущая будет сброшена.')) return;
-  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-  if (botTimer) { clearTimeout(botTimer); botTimer = null; }
-  $('game').hidden = true; $('endOverlay').hidden = true; $('curtain').hidden = true;
-  $('setup').hidden = false;
-});
-$('endNew').addEventListener('click', () => {
-  $('endOverlay').hidden = true;
-  $('game').hidden = true;
-  $('setup').hidden = false;
-});
+/*UI-START*/
+function $(id){return document.getElementById(id)}
+const S={players:2,bots:0,size:15,hand:7,handTouched:false};
+let G=null,cur={sel:null,pls:[]},mode='off';
+let NET={room:null,isHost:false,strat:'torrent',code:'',name:'',peers:{},lobby:null,started:false};
+let pendingJoker=null;
 
-/* ================== СТАРТОВЫЙ ЭКРАН ================== */
-let setupHumans = 2, setupBots = 0;
-function refreshSetup() {
-  if (setupHumans < 1) setupHumans = 1;
-  if (setupHumans > 4) setupHumans = 4;
-  if (setupBots < 0) setupBots = 0;
-  if (setupBots > 3) setupBots = 3;
-  const total = setupHumans + setupBots;
-  $('humansVal').textContent = setupHumans;
-  $('botsVal').textContent = setupBots;
-  const hint = $('setupHint');
-  const btn = $('startBtn');
-  if (total < 2) { hint.textContent = 'Нужно минимум двое участников.'; btn.disabled = true; }
-  else if (total > 4) { hint.textContent = 'Максимум четыре участника.'; btn.disabled = true; }
-  else { hint.textContent = 'Итого участников: ' + total + '.'; btn.disabled = false; }
-}
-document.querySelectorAll('.picker button').forEach(b => {
-  b.addEventListener('click', () => {
-    const dh = +b.dataset.h, db = +b.dataset.b;
-    if (dh) setupHumans += dh;
-    if (db) setupBots += db;
-    refreshSetup();
+function show(id){document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active')});$(id).classList.add('active')}
+function ovShow(id){$(id).classList.add('show')}
+function ovHide(id){$(id).classList.remove('show')}
+
+function suggestHand(total){return total<=2?7:(total===3?6:5)}
+function buildSeg(el,values,current,cb){
+  el.innerHTML='';
+  values.forEach(function(v){
+    const b=document.createElement('button');
+    b.textContent=v;
+    if(v===current)b.classList.add('on');
+    b.addEventListener('click',function(){cb(v)});
+    el.appendChild(b);
   });
-});
-$('startBtn').addEventListener('click', () => newGame(setupHumans, setupBots));
-refreshSetup();
+}
+function refreshStart(){
+  $('hPlayers').textContent=S.players;
+  $('hBots').textContent=S.bots;
+  buildSeg($('segSize'),[11,13,15],S.size,function(v){S.size=v;refreshStart()});
+  buildSeg($('segHand'),[5,6,7,8,9],S.hand,function(v){S.hand=v;S.handTouched=true;refreshStart()});
+  const total=S.players+S.bots;
+  if(!S.handTouched)S.hand=suggestHand(total);
+}
+function refreshLobbySegs(){
+  const cfg=NET.lobby;
+  buildSeg($('segSizeL'),[11,13,15],cfg.size,function(v){cfg.size=v;netSendLobby()});
+  buildSeg($('segHandL'),[5,6,7,8,9],cfg.hand,function(v){cfg.hand=v;netSendLobby()});
+  $('hLBots').textContent=cfg.bots;
+}
 
-/* ================== ВОССТАНОВЛЕНИЕ ПАРТИИ ================== */
-(function restore() {
-  const s = loadSaved();
-  if (!s) return;
-  state = s;
-  pending = []; selRack = -1;
-  $('setup').hidden = true;
-  $('game').hidden = false;
-  buildBoard();
+/* --- render --- */
+function render(){
+  if(!G)return;
+  renderScores();renderBoard();renderHand();renderStatus();renderButtons();
+}
+function renderScores(){
+  const el=$('scores');el.innerHTML='';
+  G.players.forEach(function(p,i){
+    const d=document.createElement('div');
+    d.className='pchip'+(i===G.turn&&!G.over?' on':'');
+    d.innerHTML=p.name+'<span class="sc">'+p.score+'</span>'+(p.bot?'<span class="rk">бот</span>':'<span class="rk">'+p.rack.length+'</span>');
+    el.appendChild(d);
+  });
+}
+function cellSize(){
+  const n=G.size;
+  const w=Math.min(($('boardWrap').clientWidth||320)-12,320);
+  const h=(window.innerHeight||640)*0.52;
+  return Math.max(20,Math.floor(Math.min(w,h)/n));
+}
+function renderBoard(){
+  const n=G.size,cs=cellSize(),b=$('board');
+  b.style.gridTemplateColumns='repeat('+n+','+cs+'px)';
+  b.style.gridTemplateRows='repeat('+n+','+cs+'px)';
+  document.documentElement.style.setProperty('--cell',cs+'px');
+  b.innerHTML='';
+  const myPls={};cur.pls.forEach(function(p){myPls[p.r+'_'+p.c]=p});
+  const canPlay=canInput();
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+    const d=document.createElement('div');
+    const t=cellAt(G,r,c),pl=myPls[r+'_'+c];
+    let cls='cell';
+    if(t||pl){cls+=' filled';if(pl)cls+=' new'}
+    else{const pm=G.prem[r+'_'+c];if(pm)cls+=' '+pm}
+    d.className=cls;
+    if(t||pl){
+      const tt=pl?pl.tile:t;
+      d.textContent=tt.ch||tt.l;
+      const v=document.createElement('span');v.className='val';v.textContent=tt.v;
+      if(tt.l==='?')d.classList.add('jok');
+      d.appendChild(v);
+    }else{
+  const pm=G.prem[r+'_'+c];
+  if(pm){
+            const pmEl=document.createElement('span');pmEl.className='pm';
+      pmEl.textContent=pm==='tw'?'×3 сл':pm==='dw'?'×2 сл':pm==='tl'?'×3 бук':'×2 бук';
+      d.appendChild(pmEl);
+    }
+    if(canPlay)d.addEventListener('click',function(){onCell(r,c)});
+    b.appendChild(d);
+  }
+}
+}function renderHand(){
+  const el=$('hand');el.innerHTML='';
+  if(!G)return;
+  const p=G.players[G.turn];
+  const found=G.players.find(function(x){return x.name===NET.name});
+  const me=(mode==='off'||mode==='hot')?p:(found||p);
+  const rack=me?me.rack:[];
+  if(mode==='hot'&&p.bot)return;
+  const used=cur.pls.map(function(x){return x.tile});
+  rack.forEach(function(t){
+    if(used.indexOf(t)>=0)return;
+    const d=document.createElement('div');
+    d.className='tile'+(cur.sel===t?' picked':'');
+    d.textContent=t.ch||t.l;
+    const v=document.createElement('span');v.className='val';v.textContent=t.v;
+    d.appendChild(v);
+    d.addEventListener('click',function(){onTile(t)});
+    el.appendChild(d);
+  });
+  $('handTileCount').textContent='в мешке: '+G.bag.length;
+}
+function renderStatus(){
+  const el=$('status');
+  if(cur.pls.length){
+    const val=validate(G,cur.pls);
+    if(val.ok){el.className='';el.textContent='Выложить: '+val.words.join(', ')+' — '+val.score+' очк.'}
+    else{el.className='err';el.textContent=val.msg}
+  }else{
+    el.className='';
+    const p=G.players[G.turn];
+    const last=G.log[0]?'· '+G.log[0]:'';
+    el.textContent='Ходит: '+p.name+' '+last;
+  }
+}
+function renderButtons(){
+  const mine=canInput();
+  let ok=false;
+  if(mine&&cur.pls.length)ok=validate(G,cur.pls).ok;
+  $('btnCommit').disabled=!mine||!ok;
+  $('btnClear').disabled=!mine||!cur.pls.length;
+  $('btnPass').disabled=!mine;
+}
+function canInput(){
+  if(!G||G.over)return false;
+  if(mode==='hot')return !G.players[G.turn].bot;
+  if(mode==='online-host')return !G.players[G.turn].bot;
+  if(mode==='online-guest')return G.players[G.turn].name===NET.name;
+  return false;
+}
+
+/* --- input --- */
+function onTile(t){
+  if(!canInput())return;
+  if(t.l==='?'&&!t.ch){pendingJoker=t;buildJoker();ovShow('ovJoker');return}
+  if(cur.sel===t)cur.sel=null;else cur.sel=t;
   render();
-  const cur = state.players[state.cur];
-  if (cur.isBot) scheduleBot();
-  else if (state.players.filter(p => !p.isBot).length > 1) showCurtain();
-})();
+}
+function buildJoker(){
+  const g=$('jokerGrid');g.innerHTML='';
+  const letters=['А','Б','В','Г','Д','Е','Ё','Ж','З','И','Й','К','Л','М','Н','О','П','Р','С','Т','У','Ф','Х','Ц','Ч','Ш','Щ','Ъ','Ы','Ь','Э','Ю','Я'];
+  letters.forEach(function(l){
+    const b=document.createElement('button');b.textContent=l;
+    b.addEventListener('click',function(){
+      pendingJoker.ch=l;pendingJoker=null;ovHide('ovJoker');
+      if(cur.sel)cur.sel=null;
+      render();
+    });
+    g.appendChild(b);
+  });
+}
+function onCell(r,c){
+  if(!canInput())return;
+  const pl=cur.pls.find(function(p){return p.r===r&&p.c===c});
+  if(pl){cur.pls=cur.pls.filter(function(x){return x!==pl});render();return}
+  if(cellAt(G,r,c))return;
+  if(!cur.sel)return;
+  cur.pls.push({r:r,c:c,tile:cur.sel});
+  cur.sel=null;
+  render();
+}
+function beginTurnUI(){
+  cur={sel:null,pls:[]};
+  render();
+  const p=G.players[G.turn];
+  if(mode==='hot'){
+    const humans=G.players.filter(function(x){return !x.bot}).length;
+    if(!p.bot&&humans>1){$('passName').textContent='Теперь ходит: '+p.name;ovShow('ovPass')}
+    else ovHide('ovPass');
+  }else ovHide('ovPass');
+}
+function botStep(){
+  if(!G||G.over)return;
+  if(!G.players[G.turn].bot)return;
+  botPlay(G);
+  afterChange();
+}
+function afterChange(){
+  if(mode==='online-host')netSendState();
+  if(mode==='hot')saveHot();
+  if(G.over){cur={sel:null,pls:[]};render();showOver();return}
+  if(G.players[G.turn].bot)setTimeout(botStep,700);
+  else beginTurnUI();
+}
+function showOver(){
+  let txt='';
+  const ps=G.players.slice().sort(function(a,b){return b.score-a.score});
+  ps.forEach(function(p,i){txt+=(i+1)+'. '+p.name+' — '+p.score+'\n'});
+  $('overText').textContent=txt;
+  ovShow('ovOver');
+}
+
+/* --- actions --- */
+function onCommit(){
+  if(!canInput()||!cur.pls.length)return;
+  const val=validate(G,cur.pls);
+  if(!val.ok){renderStatus();return}
+  if(mode==='online-guest'){netSend({type:'commit',name:NET.name,pls:cur.pls.map(function(p){return{r:p.r,c:p.c,l:p.tile.l,v:p.tile.v,ch:p.tile.ch||null}})});cur={sel:null,pls:[]};render();return}
+  commit(G,G.turn,cur.pls,val);
+  afterChange();
+}
+function onPass(){
+  if(!canInput())return;
+  if(mode==='online-guest'){netSend({type:'pass',name:NET.name});cur={sel:null,pls:[]};render();return}
+  doPass(G);afterChange();
+}
+function onClear(){cur.pls=[];cur.sel=null;render()}
+function onNew(){localStorage.removeItem('erudit-save');if(NET.room){try{NET.room.leave()}catch(e){}NET.room=null;NET.started=false}G=null;cur={sel:null,pls:[]};ovHide('ovOver');ovHide('ovPass');show('scrStart');refreshStart()}
+
+function saveHot(){if(mode!=='hot')return;try{localStorage.setItem('erudit-save',JSON.stringify({g:G}))}catch(e){}}
+function tryResume(){
+  try{
+    const raw=localStorage.getItem('erudit-save');
+    if(!raw)return;
+    const d=JSON.parse(raw);
+    if(d&&d.g&&!d.g.over){G=d.g;mode='hot';show('scrGame');beginTurnUI()}
+  }catch(e){}
+}
+
+/*UI-END*/
+
+/*NET-START*/
+async function loadStrategy(strat){
+  try{
+    const mod=await import('https://esm.sh/trystero@0.23.0/'+strat);
+    window.__trystero=mod;
+    return true;
+  }catch(e){return false}
+}
+function netStatus(t){$('netStatus').textContent=t}
+function netSend(m){if(NET.sendMove)NET.sendMove(m)}
+function netSendState(){if(NET.sendState)NET.sendState(JSON.stringify(G))}
+function netSendLobby(){if(NET.sendLobby)NET.sendLobby(JSON.stringify(NET.lobby))}
+
+function renderLobby(){
+  $('lobbyCode').textContent=NET.code;
+  const ul=$('lobbyList');ul.innerHTML='';
+  NET.lobby.list.forEach(function(p){
+    const li=document.createElement('li');
+    li.innerHTML='<span>'+p.name+'</span><span>'+(NET.isHost&&p.name!==NET.name?'':'')+'</span>';
+    ul.appendChild(li);
+  });
+  NET.lobby.list.forEach(function(p){if(p.bot){const li=document.createElement('li');li.innerHTML='<span>'+p.name+'</span>';ul.appendChild(li)}});
+  const cnt=NET.lobby.list.length+NET.lobby.bots;
+  $('lobbyHint').textContent=NET.isHost?('Игроков: '+cnt+'. Настрой доску и начинай.'):'Ждём, когда хост начнёт игру…';
+  $('lobbyCfg').style.display=NET.isHost?'block':'none';
+  $('btnLobbyStart').style.display=NET.isHost?'block':'none';
+  refreshLobbySegs();
+}
+function netBindHost(){
+  const room=NET.room;
+  const [sendHello,onHello]=room.makeAction('hl');
+  const [sendLobby,onLobby]=room.makeAction('lb');
+  const [sendState,onState]=room.makeAction('st');
+  const [sendMove,onMove]=room.makeAction('mv');
+  NET.sendLobby=function(d){sendLobby(d)};
+  NET.sendState=function(d){sendState(d)};
+  NET.sendMove=null;
+  onHello(function(data,pid){
+    if(!data||!data.name)return;
+    NET.peers[pid]=data.name;
+    const exists=NET.lobby.list.some(function(p){return p.name===data.name});
+    if(!exists&&NET.lobby.list.length+NET.lobby.bots<4)NET.lobby.list.push({name:data.name,bot:false});
+    netSendLobby();renderLobby();
+    if(NET.started&&G)sendState(JSON.stringify(G),pid);
+  });
+  onMove(function(data,pid){
+    if(!G||G.over)return;
+    if(!data||data.name===undefined)return;
+    const pi=G.players.findIndex(function(p){return p.name===data.name&&!p.bot});
+    if(pi<0||pi!==G.turn)return;
+    if(data.type==='pass'){doPass(G);afterChange()}
+    else if(data.type==='commit'){
+      const pls=data.pls.map(function(p){return{r:p.r,c:p.c,tile:{l:p.l,v:p.v,ch:p.ch}}});
+      const val=validate(G,pls);
+      if(val.ok){commit(G,G.turn,pls,val);afterChange()}
+      else netSendState();
+    }
+  });
+  room.onPeerJoin(function(pid){});
+  room.onPeerLeave(function(pid){
+    const nm=NET.peers[pid];
+    if(!nm)return;
+    const p=G?G.players.find(function(x){return x.name===nm&&!x.bot}):null;
+    if(p){p.bot=true;const lp=NET.lobby.list.find(function(x){return x.name===nm});if(lp)lp.bot=true;netSendLobby()}
+    if(G&&!G.over&&G.players[G.turn].bot){netSendState();setTimeout(botStep,700)}
+  });
+}
+function netBindGuest(){
+  const room=NET.room;
+  const [sendHello,onHello]=room.makeAction('hl');
+  const [sendLobby,onLobby]=room.makeAction('lb');
+  const [sendState,onState]=room.makeAction('st');
+  const [sendMove,onMove]=room.makeAction('mv');
+  NET.sendMove=function(d){sendMove(d)};
+  onLobby(function(data){
+    try{NET.lobby=JSON.parse(data)}catch(e){return}
+    show('scrLobby');renderLobby();
+  });
+  onState(function(data){
+    try{G=JSON.parse(data)}catch(e){return}
+    NET.started=true;
+    cur={sel:null,pls:[]};
+    show('scrGame');render();
+    if(G.over)showOver();
+  });
+  sendHello({name:NET.name});
+}
+async function netCreate(){
+  NET.name=($('inName').value.trim()||'Игрок').slice(0,12);
+  NET.strat=$('selStrat').value;
+  NET.code=String(Math.floor(10000+Math.random()*90000));
+  NET.isHost=true;NET.started=false;
+  netStatus('Подключаюсь…');
+  const ok=await loadStrategy(NET.strat);
+  if(!ok){netStatus('Не удалось загрузить сетевую библиотеку. Проверь интернет или смени сеть.');return}
+  NET.room=window.__trystero.joinRoom({appId:'erudit-02'},'erudit-'+NET.code);
+  NET.lobby={list:[{name:NET.name,bot:false}],bots:0,size:S.size,hand:S.hand};
+  netBindHost();netStatus('Комната создана');show('scrLobby');renderLobby();
+}
+async function netJoin(){
+  const code=$('inCode').value.trim();
+  if(!/^\d{5}$/.test(code)){netStatus('Код — 5 цифр');return}
+  NET.name=($('inName').value.trim()||'Игрок').slice(0,12);
+  NET.strat=$('selStrat').value;
+  NET.code=code;NET.isHost=false;NET.started=false;
+  netStatus('Подключаюсь…');
+  const ok=await loadStrategy(NET.strat);
+  if(!ok){netStatus('Не удалось загрузить сетевую библиотеку. Проверь интернет или смени сеть.');return}
+  NET.room=window.__trystero.joinRoom({appId:'erudit-02'},'erudit-'+code);
+  netBindGuest();netStatus('Ищу комнату…');
+  setTimeout(function(){if(!NET.started&&$('scrOnline').classList.contains('active'))netStatus('Комната не отвечает. Проверь код или смени сеть.')},15000);
+}
+function netLeave(){
+  if(NET.room)try{NET.room.leave()}catch(e){}
+  NET.room=null;NET.started=false;G=null;
+  show('scrOnline');
+}
+function netStartGame(){
+  const players=NET.lobby.list.map(function(p){return{name:p.name,bot:false}});
+  for(let i=0;i<NET.lobby.bots;i++)players.push({name:'Бот '+(i+1),bot:true});
+  const cfg={size:NET.lobby.size,hand:NET.lobby.hand,players:players};
+  G=newGame(cfg);
+  NET.started=true;
+  netSendState();
+  show('scrGame');beginTurnUI();
+  const p=G.players[G.turn];
+  if(p.bot)setTimeout(botStep,700);
+}
+/*NET-END*/
+
+/*INIT-START*/
+function init(){
+  $('pMinus').addEventListener('click',function(){S.players=Math.max(1,S.players-1);refreshStart()});
+  $('pPlus').addEventListener('click',function(){S.players=Math.min(4,S.players+1);refreshStart()});
+  $('bMinus').addEventListener('click',function(){S.bots=Math.max(0,S.bots-1);refreshStart()});
+  $('bPlus').addEventListener('click',function(){S.bots=Math.min(3,S.bots+1);refreshStart()});
+  $('btnStart').addEventListener('click',function(){
+    const players=[];
+    for(let i=0;i<S.players;i++)players.push({name:'Игрок '+(i+1),bot:false});
+    for(let i=0;i<S.bots;i++)players.push({name:'Бот '+(i+1),bot:true});
+    G=newGame({size:S.size,hand:S.hand,players:players});
+    mode='hot';show('scrGame');beginTurnUI();
+  });
+  $('btnOnline').addEventListener('click',function(){show('scrOnline')});
+  $('btnBackOnline').addEventListener('click',function(){show('scrStart')});
+  $('btnCreate').addEventListener('click',netCreate);
+  $('btnJoin').addEventListener('click',netJoin);
+  $('btnLobbyLeave').addEventListener('click',netLeave);
+  $('btnLobbyStart').addEventListener('click',netStartGame);
+  $('lbMinus').addEventListener('click',function(){if(NET.lobby){NET.lobby.bots=Math.max(0,NET.lobby.bots-1);netSendLobby();renderLobby()}});
+  $('lbPlus').addEventListener('click',function(){if(NET.lobby){if(NET.lobby.list.length+NET.lobby.bots<4){NET.lobby.bots++;netSendLobby();renderLobby()}}});
+  $('btnShare').addEventListener('click',function(){
+    const txt='Вступай в комнату '+NET.code+' — открой '+location.pathname+' и введи код';
+    if(navigator.share)navigator.share({text:txt}).catch(function(){});
+  });
+  $('btnShowHand').addEventListener('click',function(){ovHide('ovPass')});
+  $('btnCommit').addEventListener('click',onCommit);
+  $('btnClear').addEventListener('click',onClear);
+  $('btnPass').addEventListener('click',onPass);
+  $('btnNew').addEventListener('click',onNew);
+  $('btnAgain').addEventListener('click',onNew);
+  $('jokerCancel').addEventListener('click',function(){pendingJoker=null;ovHide('ovJoker')});
+  $('btnResume').addEventListener('click',tryResume);
+  try{
+    const raw=localStorage.getItem('erudit-save');
+    if(raw){const d=JSON.parse(raw);if(d&&d.g&&!d.g.over)$('btnResume').style.display='block'}
+  }catch(e){}
+  loadDict().then(function(){
+    $('dictWarn').style.display=DICT.size?'none':'block';
+    $('dictWarn').textContent=DICT.size?('Словарь загружен: '+DICT.size+' слов'):'Словарь не загрузился: слова не будут проверяться, боты не смогут ходить. Нужен файл words.txt рядом с игрой.';
+  });
+  refreshStart();
+}
+if(typeof document!=='undefined')init();
+/*INIT-END*/
+
 </script>
 </body>
 </html>
