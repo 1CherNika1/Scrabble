@@ -41,18 +41,20 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
 .pchip .rk{color:#9a8468;font-size:11px;margin-left:4px}
 #boardWrap{display:flex;justify-content:center;align-items:center;flex:1;min-height:0;overflow:auto;margin:4px 0}
 #board{display:grid;background:#e3d3b4;padding:5px;border-radius:12px;box-shadow:inset 0 0 0 2px #c9a878,0 6px 18px rgba(120,90,50,.18)}
-.cell{width:var(--cell);height:var(--cell);position:relative;display:flex;align-items:center;justify-content:center;background:#f6ecd8;box-shadow:inset 0 0 0 1px #e6d7ba;font-size:calc(var(--cell)*.40);font-weight:700;color:#a3937c;user-select:none;cursor:pointer}
-.cell.tw{background:#e8a08a;color:#7c3b28}.cell.dw{background:#ecc19b;color:#8a5a2a}
-.cell.tl{background:#9ec1d8;color:#2f5570}.cell.dl{background:#a9cdbd;color:#3d6b57}
-.cell .pm{position:absolute;bottom:0;right:2px;font-size:calc(var(--cell)*.19);font-weight:800;opacity:.75;line-height:1}
+.cell{width:var(--cell);height:var(--cell);position:relative;display:flex;align-items:center;justify-content:center;background:#f6ecd8;box-shadow:inset 0 0 0 1px #e6d7ba;font-size:calc(var(--cell)*.52);font-weight:700;color:#a3937c;user-select:none;cursor:pointer}
+.cell.tw{background:#d64541;color:#fff}.cell.dw{background:#e2842f;color:#fff}
+.cell.tl{background:#2f6db4;color:#fff}.cell.dl{background:#2e8b57;color:#fff}
+.cell .pm{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;line-height:1.05}
+.cell .pm b{font-size:calc(var(--cell)*.40);font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.cell .pm i{font-style:normal;font-size:calc(var(--cell)*.16);font-weight:700;opacity:.85;letter-spacing:.5px}
 .cell.filled{background:#fff8e8;box-shadow:inset 0 -3px 0 #d9c9a8,inset 0 2px 0 rgba(255,255,255,.9),0 2px 4px rgba(120,90,50,.25);color:#4a3a28}
-.cell.filled .val{position:absolute;bottom:1px;right:3px;font-size:calc(var(--cell)*.22);color:#a08a68;line-height:1}
+.cell.filled .val{position:absolute;bottom:1px;right:3px;font-size:calc(var(--cell)*.26);color:#a08a68;line-height:1}
 .cell.new{outline:2px solid #c96f4a;outline-offset:-2px}
 #status{height:40px;overflow:hidden;text-align:center;font-size:14px;color:#6b5843;padding:2px 8px;line-height:1.35}
 #status.err{color:#b34a2e;font-weight:600}
 #hand{display:flex;justify-content:center;gap:6px;padding:8px 0;min-height:calc(var(--cell)*1.15);flex-wrap:nowrap;overflow-x:auto}
-.tile{flex:0 0 auto;position:relative;width:var(--cell);height:var(--cell);border-radius:9px;background:linear-gradient(180deg,#fffaf0,#f2e4c6);box-shadow:inset 0 2px 0 rgba(255,255,255,.95),inset 0 -3px 0 #d9c9a8,0 3px 6px rgba(120,90,50,.28);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:calc(var(--cell)*.46);color:#4a3a28;cursor:pointer;user-select:none;transition:transform .12s}
-.tile .val{position:absolute;font-size:calc(var(--cell)*.2);color:#a08a68;transform:translate(calc(var(--cell)*.3),calc(var(--cell)*.3));line-height:1}
+.tile{flex:0 0 auto;position:relative;width:var(--cell);height:var(--cell);border-radius:9px;background:linear-gradient(180deg,#fffaf0,#f2e4c6);box-shadow:inset 0 2px 0 rgba(255,255,255,.95),inset 0 -3px 0 #d9c9a8,0 3px 6px rgba(120,90,50,.28);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:calc(var(--cell)*.56);color:#4a3a28;cursor:pointer;user-select:none;transition:transform .12s}
+.tile .val{position:absolute;font-size:calc(var(--cell)*.24);color:#a08a68;transform:translate(calc(var(--cell)*.3),calc(var(--cell)*.3));line-height:1}
 .tile.picked{transform:translateY(-6px);box-shadow:inset 0 2px 0 rgba(255,255,255,.95),inset 0 -3px 0 #d9c9a8,0 6px 10px rgba(120,90,50,.35),0 0 0 2px #c96f4a}
 .actions{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:8px;margin-top:4px}
 .overlay{position:fixed;inset:0;background:rgba(60,45,30,.45);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:100;padding:18px}
@@ -62,7 +64,7 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
 .jgrid button{padding:10px 0;border-radius:9px;border:1px solid #d8c6a4;background:#fff8ec;font-size:16px;font-weight:700;color:#6b5843;cursor:pointer}
 .jgrid button:active{background:#c96f4a;color:#fff}
 #handTileCount{font-size:12px;color:#9a8468;text-align:center}
-@media(min-width:760px){.screen{max-width:760px;padding:24px}h1{font-size:38px;margin:14px 0 4px}.sub{font-size:15px}.card{padding:18px}.lbl{font-size:16px}.seg button{padding:9px 16px;font-size:15px}.btn{font-size:17px}.ver{font-size:12px}}
+@media(min-width:760px){.screen{max-width:1000px;padding:24px}h1{font-size:38px;margin:14px 0 4px}.sub{font-size:15px}.card{padding:18px}.lbl{font-size:16px}.seg button{padding:9px 16px;font-size:15px}.btn{font-size:17px}.ver{font-size:12px}}
 </style>
 </head>
 <body>
@@ -80,7 +82,7 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
   <button id="btnResume" class="btn btn-ghost" style="display:none">Продолжить партию</button>
   <button id="btnStart" class="btn btn-main">Играть</button>
   <button id="btnOnline" class="btn btn-ghost">Онлайн с друзьями</button>
-  <div class="sub" style="margin-top:10px;font-size:12px">Первое слово — через центр. Буквы примыкают к выложенным. Премии: ×2/×3 букве (синие/зелёные) и ×2/×3 слову (оранжевые). Все буквы за ход — бонус +50.</div>
+  <div class="sub" style="margin-top:10px;font-size:12px">Первое слово — через центр. Буквы примыкают к выложенным. Премии: ×2/×3 букве (зелёные/синие) и ×2/×3 слову (оранжевые/красные). Все буквы за ход — бонус +50.</div>
 </div>
 
 <div id="scrOnline" class="screen">
@@ -154,7 +156,7 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
   <button id="jokerCancel" class="btn btn-ghost sm">Отмена</button>
 </div></div>
 
-<div class="ver" id="verBadge">Эрудит v0.2.3</div>
+<div class="ver" id="verBadge">Эрудит v0.2.5</div>
 
 <script>
 
@@ -455,11 +457,12 @@ function renderScores(){
 }
 function cellSize(){
   const n=G.size;
-  const availW=($('boardWrap').clientWidth||320)-14;
   const big=(window.innerWidth||640)>760;
-  const availH=(window.innerHeight||640)*(big?0.60:0.50);
-  const side=Math.min(availW,availH)-10;
-  return Math.max(18,Math.floor(side/n));
+  const availW=($('boardWrap').clientWidth||320)-(big?20:14);
+  const availH=(window.innerHeight||640)*(big?0.72:0.50);
+  let cs=Math.max(20,Math.floor(Math.min(availW,availH)/n));
+  if(big)cs=Math.min(cs,54);
+  return cs;
 }
 function renderBoard(){
   const n=G.size,cs=cellSize(),b=$('board');
@@ -486,7 +489,9 @@ function renderBoard(){
       const pm=G.prem[r+'_'+c];
       if(pm){
         const pmEl=document.createElement('span');pmEl.className='pm';
-        pmEl.textContent=pm==='tw'?'×3 сл':pm==='dw'?'×2 сл':pm==='tl'?'×3 бук':'×2 бук';
+        const bm=document.createElement('b');bm.textContent=pm==='tw'?'×3':pm==='dw'?'×2':pm==='tl'?'×3':'×2';
+        pmEl.appendChild(bm);
+        if(cs>=26){const sub=document.createElement('i');sub.textContent=pm==='tw'||pm==='dw'?'СЛ':'БУК';pmEl.appendChild(sub);}
         d.appendChild(pmEl);
       }
     }
