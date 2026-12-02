@@ -71,7 +71,12 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
 .tile{flex:0 0 auto;position:relative;width:var(--tile);height:var(--tile);border-radius:10px;background:linear-gradient(180deg,#fffaf0,#f2e4c6);box-shadow:inset 0 2px 0 rgba(255,255,255,.95),inset 0 -3px 0 #d9c9a8,0 3px 6px rgba(120,90,50,.28);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:calc(var(--tile)*.74);color:#4a3a28;cursor:pointer;user-select:none;transition:transform .12s}
 .tile .val{position:absolute;font-size:calc(var(--tile)*.24);color:#a08a68;transform:translate(calc(var(--tile)*.3),calc(var(--tile)*.3));line-height:1}
 .tile.picked{transform:translateY(-6px);box-shadow:inset 0 2px 0 rgba(255,255,255,.95),inset 0 -3px 0 #d9c9a8,0 6px 10px rgba(120,90,50,.35),0 0 0 2px #c96f4a}
-.actions{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:8px;margin-top:4px}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+#fitBar{display:flex;justify-content:center;margin:2px 0}
+#fitBar button{padding:8px 16px;border-radius:10px;border:1px solid #d8c6a4;background:#fff8ec;color:#8a5a33;font-size:14px;cursor:pointer}
+.exch{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;justify-content:center}
+.exch button{min-width:44px;padding:12px 8px;border-radius:10px;border:1px solid #d8c6a4;background:#fff8ec;font-size:18px;font-weight:700;color:#4a3a28;cursor:pointer}
+.exch button.on{background:#c96f4a;border-color:#c96f4a;color:#fff}
 .overlay{position:fixed;inset:0;background:rgba(60,45,30,.45);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:100;padding:18px}
 .overlay.show{display:flex}
 .overlay .card{max-width:340px;width:100%;margin:0}
@@ -142,6 +147,7 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
 
 <div id="scrGame" class="screen">
   <div id="scores"></div>
+  <div id="fitBar"><button id="btnFit">⛶ Вся доска</button></div>
   <div id="boardWrap"><div id="board"></div></div>
   <div id="status"></div>
   <div id="hand"></div>
@@ -149,6 +155,7 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
   <div class="actions">
     <button id="btnCommit" class="btn btn-main sm">Выложить</button>
     <button id="btnClear" class="btn btn-ghost sm">Снять</button>
+    <button id="btnExchange" class="btn btn-ghost sm">Обмен</button>
     <button id="btnPass" class="btn btn-ghost sm">Пропустить</button>
     <button id="btnNew" class="btn btn-ghost sm">Новая</button>
   </div>
@@ -158,6 +165,14 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
   <div style="font-size:16px;font-weight:700;margin-bottom:4px">Передай устройство</div>
   <div id="passName" style="margin-bottom:12px;color:#6b5843"></div>
   <button id="btnShowHand" class="btn btn-main">Показать мою руку</button>
+</div></div>
+
+<div id="ovExch" class="overlay"><div class="card">
+  <div style="text-align:center;font-weight:700;margin-bottom:4px">Какие буквы сдать в мешок?</div>
+  <div id="exchGrid" class="exch"></div>
+  <div id="exchHint" class="sub" style="margin:0 0 8px;text-align:center"></div>
+  <button id="btnExchGo" class="btn btn-main">Обменять</button>
+  <button id="btnExchCancel" class="btn btn-ghost sm">Отмена</button>
 </div></div>
 
 <div id="ovOver" class="overlay"><div class="card" style="text-align:center">
@@ -172,12 +187,12 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
   <button id="jokerCancel" class="btn btn-ghost sm">Отмена</button>
 </div></div>
 
-<div class="ver" id="verBadge">Эрудит v0.2.12</div>
+<div class="ver" id="verBadge">Эрудит v0.2.13</div>
 
 <script>
 
 /*ENGINE-START*/
-const VERSION='0.2.12';
+const VERSION='0.2.13';
 const LV={'А':1,'Б':3,'В':2,'Г':3,'Д':2,'Е':1,'Ё':3,'Ж':5,'З':5,'И':2,'Й':4,'К':3,'Л':2,'М':3,'Н':2,'О':1,'П':2,'Р':2,'С':2,'Т':3,'У':4,'Ф':10,'Х':5,'Ц':10,'Ч':5,'Ш':10,'Щ':10,'Ъ':10,'Ы':10,'Ь':5,'Э':10,'Ю':10,'Я':5,'?':0};
 const BAG_TILES=(function(){const d={'А':10,'Б':3,'В':5,'Г':3,'Д':5,'Е':9,'Ё':1,'Ж':2,'З':3,'И':5,'Й':4,'К':6,'Л':4,'М':6,'Н':6,'О':8,'П':5,'Р':6,'С':5,'Т':5,'У':4,'Ф':1,'Х':2,'Ц':1,'Ч':2,'Ш':2,'Щ':2,'Ъ':1,'Ы':2,'Ь':2,'Э':2,'Ю':2,'Я':5,'?':2};const a=[];for(const k in d){for(let i=0;i<d[k];i++)a.push(k)}return a})();
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
@@ -426,6 +441,7 @@ const S={players:2,bots:0,size:15,hand:7,handTouched:false};
 let G=null,cur={sel:null,pls:[]},mode='off';
 let NET={room:null,isHost:false,strat:'torrent',code:'',name:'',peers:{},lobby:null,started:false};
 let pendingJoker=null;
+let exchSel=[],fitMode=false;
 
 function show(id){document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active')});$(id).classList.add('active')}
 function ovShow(id){$(id).classList.add('show')}
@@ -478,6 +494,7 @@ function cellSize(){
   const availH=(window.innerHeight||640)*(big?0.80:0.70);
   const pcnt=(G&&G.players)?G.players.length:0;
   const minCs=big?44:(pcnt>=4?46:pcnt>=3?42:36);
+  if(fitMode){const full=Math.floor(Math.min(availW,availH)/n);return Math.max(10,full)}
   let cs=Math.max(minCs,Math.floor(Math.min(availW,availH)/n));
   if(big)cs=Math.min(cs,64);
   return cs;
@@ -560,6 +577,7 @@ function renderButtons(){
   $('btnCommit').disabled=!mine||!ok;
   $('btnClear').disabled=!mine||!cur.pls.length;
   $('btnPass').disabled=!mine;
+  $('btnExchange').disabled=!mine||!G.bag.length;
 }
 function canInput(){
   if(!G||G.over)return false;
@@ -645,6 +663,50 @@ function onPass(){
   doPass(G);afterChange();
 }
 function onClear(){cur.pls=[];cur.sel=null;render()}
+function buildExch(){
+  const g=$('exchGrid');g.innerHTML='';exchSel=[];
+  const placed=cur.pls.map(function(x){return x.tile});
+  const p=G.players[G.turn];
+  const found=G.players.find(function(x){return x.name===NET.name});
+  const me=(mode==='off'||mode==='hot')?p:(found||p);
+  me.rack.forEach(function(t){
+    if(placed.indexOf(t)>=0)return;
+    const b=document.createElement('button');
+    b.textContent=t.ch||t.l;
+    b.addEventListener('click',function(){
+      const i=exchSel.indexOf(t);
+      if(i>=0){exchSel.splice(i,1);b.classList.remove('on')}
+      else{exchSel.push(t);b.classList.add('on')}
+      $('exchHint').textContent=exchSel.length?('Выбрано: '+exchSel.length):'Коснись букв, которые хочешь сдать';
+    });
+    g.appendChild(b);
+  });
+  $('exchHint').textContent='Коснись букв, которые хочешь сдать';
+}
+function onExchange(){
+  if(!canInput())return;
+  if(!G.bag.length){$('status').className='err';$('status').textContent='Мешок пуст — менять нечего';return}
+  buildExch();ovShow('ovExch');
+}
+function doExchange(){
+  if(!exchSel.length){ovHide('ovExch');return}
+  const letters=exchSel.slice();
+  ovHide('ovExch');
+  cur={sel:null,pls:[]};
+  if(mode==='online-guest'){netSend({type:'exchange',name:NET.name,letters:letters.map(function(t){return t.l})});render();return}
+  const st=G,pi=G.turn;
+  const rack=st.players[pi].rack;
+  for(const t of letters){const i=rack.indexOf(t);if(i>=0)rack.splice(i,1);t.ch=null;st.bag.push(t.l)}
+  shuffle(st.bag);
+  drawRack(st,pi);
+  st.passes++;
+  st.log.unshift(st.players[pi].name+': обмен '+letters.length+' букв');
+  if(st.log.length>8)st.log.length=8;
+  if(st.passes>=6){endGame(st);afterChange();return}
+  st.turn=(st.turn+1)%st.players.length;
+  afterChange();
+}
+
 function onNew(){localStorage.removeItem('erudit-save');if(NET.room){try{NET.room.leave()}catch(e){}NET.room=null;NET.started=false}G=null;cur={sel:null,pls:[]};ovHide('ovOver');ovHide('ovPass');show('scrStart');refreshStart()}
 
 function saveHot(){if(mode!=='hot')return;try{localStorage.setItem('erudit-save',JSON.stringify({g:G}))}catch(e){}}
@@ -710,6 +772,23 @@ function netBindHost(){
     const pi=G.players.findIndex(function(p){return p.name===data.name&&!p.bot});
     if(pi<0||pi!==G.turn)return;
     if(data.type==='pass'){doPass(G);afterChange()}
+    else if(data.type==='exchange'&&Array.isArray(data.letters)){
+      const letters=data.letters;
+      const rack=G.players[G.turn].rack;
+      for(const L of letters){
+        const idx=rack.findIndex(function(t){return t.l===L});
+        if(idx<0)continue;
+        const t=rack[idx];t.ch=null;
+        rack.splice(idx,1);G.bag.push(L);
+      }
+      shuffle(G.bag);drawRack(G,G.turn);
+      G.passes++;
+      G.log.unshift(G.players[G.turn].name+': обмен '+letters.length+' букв');
+      if(G.log.length>8)G.log.length=8;
+      if(G.passes>=6){endGame(G);afterChange();return}
+      G.turn=(G.turn+1)%G.players.length;
+      afterChange();
+    }
     else if(data.type==='commit'){
       const pls=data.pls.map(function(p){return{r:p.r,c:p.c,tile:{l:p.l,v:p.v,ch:p.ch}}});
       const val=validate(G,pls);
@@ -821,6 +900,10 @@ function init(){
   $('btnShowHand').addEventListener('click',function(){ovHide('ovPass')});
   $('btnCommit').addEventListener('click',onCommit);
   $('btnClear').addEventListener('click',onClear);
+  $('btnExchange').addEventListener('click',onExchange);
+  $('btnExchGo').addEventListener('click',doExchange);
+  $('btnExchCancel').addEventListener('click',function(){exchSel=[];ovHide('ovExch')});
+  $('btnFit').addEventListener('click',function(){fitMode=!fitMode;$('btnFit').textContent=fitMode?'Крупно':'⛶ Вся доска';render()});
   $('btnPass').addEventListener('click',onPass);
   $('btnNew').addEventListener('click',onNew);
   $('btnAgain').addEventListener('click',onNew);
