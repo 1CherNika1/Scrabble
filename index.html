@@ -10,6 +10,7 @@
 body{margin:0;color:#3d3229;background:#f2e9db;min-height:100vh}
 .screen{display:none;max-width:640px;margin:0 auto;padding:14px;min-height:100vh;flex-direction:column}
 .screen.active{display:flex}
+#scrGame.active{height:100vh;height:100dvh;overflow:hidden}
 h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacing:1px}
 .sub{text-align:center;color:#9a8468;margin:4px 0 12px;font-size:14px}
 .card{background:#fdf6ea;border:1px solid #e4d4b8;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 4px 14px rgba(120,90,50,.08)}
@@ -38,7 +39,7 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
 .pchip.on{border-color:#c96f4a;box-shadow:0 0 0 1px #c96f4a}
 .pchip .sc{font-weight:800;margin-left:6px}
 .pchip .rk{color:#9a8468;font-size:11px;margin-left:4px}
-#boardWrap{display:flex;justify-content:center;margin:4px 0}
+#boardWrap{display:flex;justify-content:center;align-items:center;flex:1;min-height:0;overflow:auto;margin:4px 0}
 #board{display:grid;background:#e3d3b4;padding:5px;border-radius:12px;box-shadow:inset 0 0 0 2px #c9a878,0 6px 18px rgba(120,90,50,.18)}
 .cell{width:var(--cell);height:var(--cell);position:relative;display:flex;align-items:center;justify-content:center;background:#f6ecd8;box-shadow:inset 0 0 0 1px #e6d7ba;font-size:calc(var(--cell)*.40);font-weight:700;color:#a3937c;user-select:none;cursor:pointer}
 .cell.tw{background:#e8a08a;color:#7c3b28}.cell.dw{background:#ecc19b;color:#8a5a2a}
@@ -47,10 +48,10 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
 .cell.filled{background:#fff8e8;box-shadow:inset 0 -3px 0 #d9c9a8,inset 0 2px 0 rgba(255,255,255,.9),0 2px 4px rgba(120,90,50,.25);color:#4a3a28}
 .cell.filled .val{position:absolute;bottom:1px;right:3px;font-size:calc(var(--cell)*.22);color:#a08a68;line-height:1}
 .cell.new{outline:2px solid #c96f4a;outline-offset:-2px}
-#status{min-height:40px;text-align:center;font-size:14px;color:#6b5843;padding:2px 8px;line-height:1.35}
+#status{height:40px;overflow:hidden;text-align:center;font-size:14px;color:#6b5843;padding:2px 8px;line-height:1.35}
 #status.err{color:#b34a2e;font-weight:600}
-#hand{display:flex;justify-content:center;gap:6px;padding:8px 0;min-height:calc(var(--cell)*1.15);flex-wrap:wrap}
-.tile{position:relative;width:var(--cell);height:var(--cell);border-radius:9px;background:linear-gradient(180deg,#fffaf0,#f2e4c6);box-shadow:inset 0 2px 0 rgba(255,255,255,.95),inset 0 -3px 0 #d9c9a8,0 3px 6px rgba(120,90,50,.28);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:calc(var(--cell)*.46);color:#4a3a28;cursor:pointer;user-select:none;transition:transform .12s}
+#hand{display:flex;justify-content:center;gap:6px;padding:8px 0;min-height:calc(var(--cell)*1.15);flex-wrap:nowrap;overflow-x:auto}
+.tile{flex:0 0 auto;position:relative;width:var(--cell);height:var(--cell);border-radius:9px;background:linear-gradient(180deg,#fffaf0,#f2e4c6);box-shadow:inset 0 2px 0 rgba(255,255,255,.95),inset 0 -3px 0 #d9c9a8,0 3px 6px rgba(120,90,50,.28);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:calc(var(--cell)*.46);color:#4a3a28;cursor:pointer;user-select:none;transition:transform .12s}
 .tile .val{position:absolute;font-size:calc(var(--cell)*.2);color:#a08a68;transform:translate(calc(var(--cell)*.3),calc(var(--cell)*.3));line-height:1}
 .tile.picked{transform:translateY(-6px);box-shadow:inset 0 2px 0 rgba(255,255,255,.95),inset 0 -3px 0 #d9c9a8,0 6px 10px rgba(120,90,50,.35),0 0 0 2px #c96f4a}
 .actions{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:8px;margin-top:4px}
@@ -61,6 +62,7 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
 .jgrid button{padding:10px 0;border-radius:9px;border:1px solid #d8c6a4;background:#fff8ec;font-size:16px;font-weight:700;color:#6b5843;cursor:pointer}
 .jgrid button:active{background:#c96f4a;color:#fff}
 #handTileCount{font-size:12px;color:#9a8468;text-align:center}
+@media(min-width:760px){.screen{max-width:760px;padding:24px}h1{font-size:38px;margin:14px 0 4px}.sub{font-size:15px}.card{padding:18px}.lbl{font-size:16px}.seg button{padding:9px 16px;font-size:15px}.btn{font-size:17px}.ver{font-size:12px}}
 </style>
 </head>
 <body>
@@ -152,7 +154,7 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
   <button id="jokerCancel" class="btn btn-ghost sm">Отмена</button>
 </div></div>
 
-<div class="ver" id="verBadge">Эрудит v0.2.2</div>
+<div class="ver" id="verBadge">Эрудит v0.2.3</div>
 
 <script>
 
@@ -453,9 +455,11 @@ function renderScores(){
 }
 function cellSize(){
   const n=G.size;
-  const w=Math.min(($('boardWrap').clientWidth||320)-12,320);
-  const h=(window.innerHeight||640)*0.52;
-  return Math.max(20,Math.floor(Math.min(w,h)/n));
+  const availW=($('boardWrap').clientWidth||320)-14;
+  const big=(window.innerWidth||640)>760;
+  const availH=(window.innerHeight||640)*(big?0.60:0.50);
+  const side=Math.min(availW,availH)-10;
+  return Math.max(18,Math.floor(side/n));
 }
 function renderBoard(){
   const n=G.size,cs=cellSize(),b=$('board');
@@ -803,6 +807,7 @@ function init(){
   refreshStart();
 }
 if(typeof document!=='undefined')init();
+window.addEventListener('resize',function(){if(G)render();});
 /*INIT-END*/
 
 </script>
