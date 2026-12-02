@@ -48,14 +48,17 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
 .cell.dw{background:linear-gradient(180deg,#e39a44,#cd7f2c);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),inset 0 -3px 0 rgba(0,0,0,.12)}
 .cell.tl{background:linear-gradient(180deg,#5b8ec2,#4779ae);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),inset 0 -3px 0 rgba(0,0,0,.12)}
 .cell.dl{background:linear-gradient(180deg,#5fa37f,#4b8d68);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),inset 0 -3px 0 rgba(0,0,0,.12)}
+.cell.ctr{background:linear-gradient(180deg,#e6b54a,#cf9a2c);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),inset 0 -3px 0 rgba(0,0,0,.12)}
 .cell.hot.tw{background:linear-gradient(180deg,#e2554a,#c33f34);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,0,0,.15)}
 .cell.hot.dw{background:linear-gradient(180deg,#eb9a2f,#d07d1a);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,0,0,.15)}
 .cell.hot.tl{background:linear-gradient(180deg,#4c7fbd,#3a6aa4);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,0,0,.15)}
 .cell.hot.dl{background:linear-gradient(180deg,#3f9a6c,#2f845a);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,0,0,.15)}
+.cell.hot.ctr{background:linear-gradient(180deg,#f0c14e,#d9a12e);box-shadow:inset 0 0 0 2px rgba(255,255,255,.6),inset 0 -3px 0 rgba(0,0,0,.15)}
 .cell.tint.tw{background:linear-gradient(180deg,#ecc2ba,#dfaba1);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),inset 0 -3px 0 rgba(0,0,0,.06)}
 .cell.tint.dw{background:linear-gradient(180deg,#f0cf9e,#e2b87e);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),inset 0 -3px 0 rgba(0,0,0,.06)}
 .cell.tint.tl{background:linear-gradient(180deg,#b3cde4,#9cb8d3);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),inset 0 -3px 0 rgba(0,0,0,.06)}
 .cell.tint.dl{background:linear-gradient(180deg,#b7d6c4,#9fc4ae);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),inset 0 -3px 0 rgba(0,0,0,.06)}
+.cell.tint.ctr{background:linear-gradient(180deg,#efe0ac,#e3cd8e);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),inset 0 -3px 0 rgba(0,0,0,.06)}
 .cell .pm{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;line-height:1.05}
 .cell .pm b{font-size:calc(var(--cell)*.56);font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .cell .pm i{font-style:normal;font-size:calc(var(--cell)*.20);font-weight:700;opacity:.85;letter-spacing:.5px}
@@ -95,7 +98,7 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
   <button id="btnResume" class="btn btn-ghost" style="display:none">Продолжить партию</button>
   <button id="btnStart" class="btn btn-main">Играть</button>
   <button id="btnOnline" class="btn btn-ghost">Онлайн с друзьями</button>
-  <div class="sub" style="margin-top:10px;font-size:12px">Первое слово — через центр. Буквы примыкают к выложенным. Премии: ×2/×3 букве (зелёные/синие) и ×2/×3 слову (оранжевые/красные). Все буквы за ход — бонус +50.</div>
+  <div class="sub" style="margin-top:10px;font-size:12px">Первое слово — через центр (золотая клетка со звездой ★). Буквы примыкают к выложенным. Премии: ×2/×3 букве (зелёные/синие) и ×2/×3 слову (оранжевые/красные). Все буквы за ход — бонус +50.</div>
 </div>
 
 <div id="scrOnline" class="screen">
@@ -169,12 +172,12 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
   <button id="jokerCancel" class="btn btn-ghost sm">Отмена</button>
 </div></div>
 
-<div class="ver" id="verBadge">Эрудит v0.2.10</div>
+<div class="ver" id="verBadge">Эрудит v0.2.11</div>
 
 <script>
 
 /*ENGINE-START*/
-const VERSION='0.2.2';
+const VERSION='0.2.11';
 const LV={'А':1,'Б':3,'В':2,'Г':3,'Д':2,'Е':1,'Ё':3,'Ж':5,'З':5,'И':2,'Й':4,'К':3,'Л':2,'М':3,'Н':2,'О':1,'П':2,'Р':2,'С':2,'Т':3,'У':4,'Ф':10,'Х':5,'Ц':10,'Ч':5,'Ш':10,'Щ':10,'Ъ':10,'Ы':10,'Ь':5,'Э':10,'Ю':10,'Я':5,'?':0};
 const BAG_TILES=(function(){const d={'А':10,'Б':3,'В':5,'Г':3,'Д':5,'Е':9,'Ё':1,'Ж':2,'З':3,'И':5,'Й':4,'К':6,'Л':4,'М':6,'Н':6,'О':8,'П':5,'Р':6,'С':5,'Т':5,'У':4,'Ф':1,'Х':2,'Ц':1,'Ч':2,'Ш':2,'Щ':2,'Ъ':1,'Ы':2,'Ь':2,'Э':2,'Ю':2,'Я':5,'?':2};const a=[];for(const k in d){for(let i=0;i<d[k];i++)a.push(k)}return a})();
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
@@ -473,7 +476,9 @@ function cellSize(){
   const big=(window.innerWidth||640)>760;
   const availW=($('boardWrap').clientWidth||320)-(big?24:4);
   const availH=(window.innerHeight||640)*(big?0.80:0.70);
-  let cs=Math.max(big?44:36,Math.floor(Math.min(availW,availH)/n));
+  const pcnt=(G&&G.players)?G.players.length:0;
+  const minCs=big?44:(pcnt>=4?46:pcnt>=3?42:36);
+  let cs=Math.max(minCs,Math.floor(Math.min(availW,availH)/n));
   if(big)cs=Math.min(cs,64);
   return cs;
 }
@@ -488,10 +493,11 @@ function renderBoard(){
   const canPlay=canInput();
   for(let r=0;r<n;r++)for(let c=0;c<n;c++){
     const d=document.createElement('div');
-    const t=cellAt(G,r,c),pl=myPls[r+'_'+c];
+    const t=cellAt(G,r,c),pl=myPls[r+'_'+c],ctr=(r===G.center&&c===G.center);
     let cls='cell';
     if(t||pl){cls+=' filled';if(pl)cls+=' new';const pmx=G.prem[r+'_'+c];if(pmx)cls+=' '+(pl?'hot ':'tint ')+pmx}
     else{const pm=G.prem[r+'_'+c];if(pm)cls+=' '+pm}
+    if(ctr)cls+=' ctr'
     d.className=cls;
     if(t||pl){
       const tt=pl?pl.tile:t;
@@ -503,9 +509,10 @@ function renderBoard(){
       const pm=G.prem[r+'_'+c];
       if(pm){
         const pmEl=document.createElement('span');pmEl.className='pm';
-        const bm=document.createElement('b');bm.textContent=pm==='tw'?'×3':pm==='dw'?'×2':pm==='tl'?'×3':'×2';
+        const bm=document.createElement('b');
+        if(ctr){bm.textContent='★'}else{bm.textContent=pm==='tw'?'×3':pm==='dw'?'×2':pm==='tl'?'×3':'×2'}
         pmEl.appendChild(bm);
-        if(cs>=26){const sub=document.createElement('i');sub.textContent=pm==='tw'||pm==='dw'?'СЛ':'БУК';pmEl.appendChild(sub);}
+        if(cs>=26){const sub=document.createElement('i');sub.textContent=ctr?'ЦЕНТР':(pm==='tw'||pm==='dw'?'СЛ':'БУК');pmEl.appendChild(sub);}
         d.appendChild(pmEl);
       }
     }
