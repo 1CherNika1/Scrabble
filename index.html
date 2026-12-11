@@ -86,11 +86,10 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
 #handTileCount{font-size:13px;color:#9a8468;text-align:center}
 @media(max-width:759px){#scrGame{padding:6px 3px}}
 @media(min-width:760px){.screen{max-width:1000px;padding:24px}h1{font-size:38px;margin:14px 0 4px}.sub{font-size:15px}.card{padding:18px}.lbl{font-size:16px}.seg button{padding:9px 16px;font-size:15px}.btn{font-size:18px}.ver{font-size:12px}}
-#board{transition:transform .1s ease;transform-origin:50% 0}
-.dragGhost{position:fixed;z-index:120;pointer-events:none;display:none;width:44px;height:50px;border-radius:10px;background:#f6ead8;border:2px solid #c96f4a;box-shadow:0 6px 16px rgba(0,0,0,.28);font-weight:700;font-size:22px;color:#6b5843;text-align:center;line-height:44px}
-.cell.drop-ok{outline:3px solid #4caf50;outline-offset:-3px}
-.cell.drop-bad{outline:3px solid #d9534f;outline-offset:-3px}
-textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
+.tile.ghost{position:fixed!important;z-index:999;pointer-events:none;opacity:.92;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.cell.dropOk{outline:3px solid #43a047;outline-offset:-3px;z-index:1}
+.cell.dropBad{outline:3px solid #d84315;outline-offset:-3px;z-index:1}
+.cell.dragSrc{opacity:.35}
 </style>
 </head>
 <body>
@@ -119,17 +118,11 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
     <input id="inName" class="inp" maxlength="12" placeholder="Имя">
     <label class="lbl">Код комнаты (5 цифр)</label>
     <input id="inCode" class="inp" inputmode="numeric" maxlength="5" placeholder="только если входишь в чужую">
-    <label class="lbl">Режим подключения</label>
-    <select id="selMode" class="inp">
-      <option value="normal">Обычный — из любых сетей с интернетом</option>
-      <option value="lan">LAN — одна Wi-Fi сеть (без интернета)</option>
-    </select>
-    <div id="modeHint" class="sub" style="margin:2px 0;font-size:12px">Обычный режим: играет из любых сетей, где есть интернет.</div>
-    <label class="lbl">Сеть сигнализации</label>
+    <label class="lbl">Сеть для соединения</label>
     <select id="selStrat" class="inp">
-      <option value="nostr">Nostr-релеи (надёжнее)</option>
-      <option value="mqtt">MQTT-брокеры</option>
       <option value="torrent">BitTorrent-трекеры</option>
+      <option value="nostr">Nostr-релеи</option>
+      <option value="mqtt">MQTT-брокеры</option>
     </select>
     <div id="netStatus" class="sub" style="margin:4px 0"></div>
   </div>
@@ -152,7 +145,6 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
     <div id="lobbyHint" class="sub" style="margin-top:6px"></div>
   </div>
   <button id="btnShare" class="btn btn-ghost sm">Позвать друзей</button>
-  <button id="btnLanInvite" class="btn btn-ghost sm" style="display:none">LAN: новое приглашение</button>
   <button id="btnLobbyStart" class="btn btn-main">Начать игру</button>
   <button id="btnLobbyLeave" class="btn btn-ghost">Выйти</button>
 </div>
@@ -187,18 +179,6 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
   <button id="btnExchCancel" class="btn btn-ghost sm">Отмена</button>
 </div></div>
 
-<div id="ovLan" class="overlay"><div class="card">
-  <div id="lanTitle" style="text-align:center;font-weight:700;margin-bottom:4px">LAN-соединение</div>
-  <div id="lanStep1" class="sub" style="text-align:center">Код приглашения:</div>
-  <textarea id="lanOut" class="inp" rows="4" readonly style="font-size:11px"></textarea>
-  <button id="btnLanCopy" class="btn btn-ghost sm">Скопировать код</button>
-  <div id="lanStep2" class="sub" style="text-align:center;display:none">Вставь сюда код ответа друга:</div>
-  <textarea id="lanIn" class="inp" rows="4" placeholder="вставь код сюда" style="font-size:11px;display:none"></textarea>
-  <button id="btnLanAccept" class="btn btn-main" style="display:none">Принять</button>
-  <div id="lanMsg" class="sub" style="text-align:center"></div>
-  <button id="btnLanClose" class="btn btn-ghost sm">Закрыть</button>
-</div></div>
-
 <div id="ovOver" class="overlay"><div class="card" style="text-align:center">
   <div style="font-size:18px;font-weight:800;margin-bottom:6px">Игра окончена!</div>
   <div id="overText" style="color:#6b5843;margin-bottom:12px;white-space:pre-line"></div>
@@ -211,7 +191,7 @@ textarea.inp{width:100%;box-sizing:border-box;resize:vertical}
   <button id="jokerCancel" class="btn btn-ghost sm">Отмена</button>
 </div></div>
 
-<div class="ver" id="verBadge">Эрудит v0.3.0</div>
+<div class="ver" id="verBadge">Эрудит v0.3.1</div>
 
 <script>
 
@@ -463,10 +443,7 @@ function botPlay(st){
 function $(id){return document.getElementById(id)}
 const S={players:2,bots:0,size:15,hand:7,handTouched:false};
 let G=null,cur={sel:null,pls:[]},mode='off';
-let NET={room:null,isHost:false,strat:'nostr',lan:false,code:'',name:'',peers:{},lobby:null,started:false,beat:null,lastMsg:0,hello:null};
-let zoomK=1,pinchG=null,drag=null,dragGhost=null,dragSuppress=0,pendingJokerCell=null;
-let pend=null,hiCell=null;
-let LAN_N=0,lanPending=null;
+let NET={room:null,isHost:false,strat:'torrent',code:'',name:'',peers:{},lobby:null,started:false};
 let pendingJoker=null;
 let exchSel=[],fitMode=false;
 
@@ -527,7 +504,7 @@ function cellSize(){
   return cs;
 }
 function renderBoard(){
-  const n=G.size,cs=cellSize(),b=$('board');
+  const n=G.size,cs=Math.round(cellSize()*(zoomK||1)),b=$('board');
   b.style.gridTemplateColumns='repeat('+n+','+cs+'px)';
   b.style.gridTemplateRows='repeat('+n+','+cs+'px)';
   document.documentElement.style.setProperty('--cell',cs+'px');
@@ -542,7 +519,7 @@ function renderBoard(){
     if(t||pl){cls+=' filled';if(pl)cls+=' new';const pmx=G.prem[r+'_'+c];if(pmx)cls+=' '+(pl?'hot ':'tint ')+pmx}
     else{const pm=G.prem[r+'_'+c];if(pm)cls+=' '+pm}
     if(ctr)cls+=' ctr'
-    d.className=cls;d.dataset.r=r;d.dataset.c=c;
+    d.className=cls;
     if(t||pl){
       const tt=pl?pl.tile:t;
       d.textContent=tt.ch||tt.l;
@@ -560,10 +537,10 @@ function renderBoard(){
         d.appendChild(pmEl);
       }
     }
-    if(canPlay)d.addEventListener('click',function(){onCell(r,c)});
+    if(canPlay)d.addEventListener('click',function(){if(Date.now()-(window.__dragT||0)<600)return;onCell(r,c)});
+    d.addEventListener('touchstart',function(ev){if(ev.touches.length!==1||!canInput()||!pl)return;const tt=ev.touches[0];const e=document.elementFromPoint(tt.clientX,tt.clientY);if(!e||e.closest('.cell')!==d)return;__pendDrag={src:'cell',r:r,c:c,t:pl.tile,el:d,x:tt.clientX,y:tt.clientY}},{passive:true});
     b.appendChild(d);
   }
-  b.style.transform='scale('+zoomK+')';
 }function renderHand(){
   const el=$('hand');el.innerHTML='';
   if(!G)return;
@@ -580,8 +557,8 @@ function renderBoard(){
     d.textContent=t.ch||t.l;
     const v=document.createElement('span');v.className='val';v.textContent=t.v;
     d.appendChild(v);
-    d.addEventListener('click',function(){onTile(t)});
-    d.addEventListener('touchstart',function(ev){if(ev.touches.length===1)dragTouchStart(ev,{type:'hand',tile:t})},{passive:false});
+    d.addEventListener('click',function(){if(Date.now()-(window.__dragT||0)<600)return;onTile(t)});
+    d.addEventListener('touchstart',function(ev){if(ev.touches.length!==1||!canInput())return;const tt=ev.touches[0];const e=document.elementFromPoint(tt.clientX,tt.clientY);if(!e||e!==d&&!d.contains(e))return;__pendDrag={t:t,src:'hand',el:d,x:tt.clientX,y:tt.clientY}},{passive:true});
     el.appendChild(d);
   });
   $('handTileCount').textContent='в мешке: '+G.bag.length;
@@ -618,7 +595,6 @@ function canInput(){
 
 /* --- input --- */
 function onTile(t){
-  if(Date.now()<dragSuppress)return;
   if(!canInput())return;
   if(t.l==='?'&&!t.ch){pendingJoker=t;buildJoker();ovShow('ovJoker');return}
   if(cur.sel===t)cur.sel=null;else cur.sel=t;
@@ -632,14 +608,12 @@ function buildJoker(){
     b.addEventListener('click',function(){
       pendingJoker.ch=l;pendingJoker=null;ovHide('ovJoker');
       if(cur.sel)cur.sel=null;
-      if(pendingJokerCell){const pc2=pendingJokerCell;pendingJokerCell=null;cur.pls.push({r:pc2.r,c:pc2.c,tile:{l:'?',v:0,ch:l}})}
       render();
     });
     g.appendChild(b);
   });
 }
 function onCell(r,c){
-  if(Date.now()<dragSuppress)return;
   if(!canInput())return;
   const pl=cur.pls.find(function(p){return p.r===r&&p.c===c});
   if(pl){cur.pls=cur.pls.filter(function(x){return x!==pl});render();return}
@@ -650,7 +624,7 @@ function onCell(r,c){
   render();
 }
 function beginTurnUI(){
-  cur={sel:null,pls:[]};pendingJokerCell=null;
+  cur={sel:null,pls:[]};
   render();
   const p=G.players[G.turn];
   if(mode==='hot'){
@@ -694,7 +668,7 @@ function onPass(){
   if(mode==='online-guest'){netSend({type:'pass',name:NET.name});cur={sel:null,pls:[]};render();return}
   doPass(G);afterChange();
 }
-function onClear(){cur.pls=[];cur.sel=null;pendingJokerCell=null;render()}
+function onClear(){cur.pls=[];cur.sel=null;render()}
 function buildExch(){
   const g=$('exchGrid');g.innerHTML='';exchSel=[];
   const placed=cur.pls.map(function(x){return x.tile});
@@ -739,7 +713,7 @@ function doExchange(){
   afterChange();
 }
 
-function onNew(){localStorage.removeItem('erudit-save');if(NET.beat){clearInterval(NET.beat);NET.beat=null}mode='off';if(NET.room){try{NET.room.leave()}catch(e){}NET.room=null;NET.started=false}G=null;cur={sel:null,pls:[]};ovHide('ovOver');ovHide('ovPass');show('scrStart');refreshStart()}
+function onNew(){localStorage.removeItem('erudit-save');if(NET.room){try{NET.room.leave()}catch(e){}NET.room=null;NET.started=false}G=null;cur={sel:null,pls:[]};ovHide('ovOver');ovHide('ovPass');show('scrStart');refreshStart()}
 
 function saveHot(){if(mode!=='hot')return;try{localStorage.setItem('erudit-save',JSON.stringify({g:G}))}catch(e){}}
 function tryResume(){
@@ -753,178 +727,17 @@ function tryResume(){
 
 /*UI-END*/
 
-/*DRAG-START*/
-function pinchDist(ts){const a=ts[0],b=ts[1];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1}
-function applyZoom(){const b=$('board');if(b)b.style.transform='scale('+zoomK+')'}
-function ghostShow(tile){
-  let g=$('dragGhost');
-  if(!g){g=document.createElement('div');g.id='dragGhost';g.className='dragGhost';document.body.appendChild(g)}
-  g.textContent=tile.ch||tile.l;g.style.display='block';return g;
-}
-function ghostMove(x,y){const g=$('dragGhost');if(g){g.style.left=(x-22)+'px';g.style.top=(y-28)+'px'}}
-function ghostHide(){const g=$('dragGhost');if(g)g.style.display='none'}
-function hiSet(el,ok){if(hiCell&&hiCell!==el)hiClear();hiCell=el;if(el)el.classList.add(ok?'drop-ok':'drop-bad')}
-function hiClear(){if(hiCell){hiCell.classList.remove('drop-ok','drop-bad');hiCell=null}}
-function dragTouchStart(ev,info){
-  pend={info:info,x0:ev.touches[0].clientX,y0:ev.touches[0].clientY};
-  const mv=function(e){
-    if(!pend&&!drag)return;
-    if(!drag&&pend){
-      const t0=e.touches[0],dx=t0.clientX-pend.x0,dy=t0.clientY-pend.y0;
-      if(dx*dx+dy*dy>110){
-        drag={type:pend.info.type,tile:pend.info.tile,r:pend.info.r,c:pend.info.c};
-        let tl=drag.tile;
-        if(drag.type==='placed'){
-          const pl=cur.pls.find(function(p){return p.r===drag.r&&p.c===drag.c});
-          if(pl)tl=pl.tile;else{drag=null}
-        }
-        if(drag)ghostShow(tl||{l:'?'});
-      }
-    }
-    if(drag){
-      e.preventDefault();
-      const t=e.touches[0];
-      ghostMove(t.clientX,t.clientY);
-      const el=document.elementFromPoint(t.clientX,t.clientY);
-      const cell=el&&el.closest?el.closest('.cell'):null;
-      if(cell&&cell.dataset&&cell.dataset.r!==undefined){
-        const r=+cell.dataset.r,c=+cell.dataset.c;
-        const busy=cellAt(G,r,c)||cur.pls.some(function(p){return p.r===r&&p.c===c});
-        hiSet(cell,!busy);
-      }else hiClear();
-    }
-  };
-  const up=function(e){
-    window.removeEventListener('touchmove',mv);
-    window.removeEventListener('touchend',up);
-    window.removeEventListener('touchcancel',up);
-    if(drag){const t=e.changedTouches[0];dragEnd(t.clientX,t.clientY);dragSuppress=Date.now()+500}
-    pend=null;
-  };
-  window.addEventListener('touchmove',mv,{passive:false});
-  window.addEventListener('touchend',up);
-  window.addEventListener('touchcancel',up);
-}
-function dragEnd(x,y){
-  hiClear();ghostHide();
-  const el=document.elementFromPoint(x,y);
-  const cell=el&&el.closest?el.closest('.cell'):null;
-  doDrop(cell?{r:+cell.dataset.r,c:+cell.dataset.c}:null);
-  drag=null;
-}
-function doDrop(t){
-  if(!drag)return;
-  const d=drag;drag=null;
-  if(!G)return;
-  if(d.type==='hand'){
-    const tile=d.tile;
-    if(!t||!canInput())return;
-    const busy=cellAt(G,t.r,t.c)||cur.pls.some(function(p){return p.r===t.r&&p.c===t.c});
-    if(busy)return;
-    if(tile.l==='?'&&!tile.ch){
-      pendingJoker=tile;pendingJokerCell={r:t.r,c:t.c};
-      buildJoker();ovShow('ovJoker');render();return;
-    }
-    cur.pls.push({r:t.r,c:t.c,tile:tile});
-    render();
-  }else{
-    const pl=cur.pls.find(function(p){return p.r===d.r&&p.c===d.c});
-    if(!pl)return;
-    if(!t){cur.pls=cur.pls.filter(function(x){return x!==pl});render();return}
-    if(t.r===d.r&&t.c===d.c)return;
-    const busy=cellAt(G,t.r,t.c)||cur.pls.some(function(p){return p!==pl&&p.r===t.r&&p.c===t.c});
-    if(busy)return;
-    pl.r=t.r;pl.c=t.c;render();
-  }
-}
-/*DRAG-END*/
-
 /*NET-START*/
-const TRYSTERO_VERSION='0.23.0';
-const CDN_TIMEOUT=12000;
-const SIGNAL_SOURCES={
-  nostr:[
-    'https://esm.run/trystero@'+TRYSTERO_VERSION,
-    'https://esm.sh/trystero@'+TRYSTERO_VERSION
-  ],
-  mqtt:[
-    'https://esm.run/@trystero-p2p/mqtt@'+TRYSTERO_VERSION,
-    'https://esm.sh/@trystero-p2p/mqtt@'+TRYSTERO_VERSION
-  ],
-  torrent:[
-    'https://esm.run/@trystero-p2p/torrent@'+TRYSTERO_VERSION,
-    'https://esm.sh/@trystero-p2p/torrent@'+TRYSTERO_VERSION
-  ]
-};
-let trystLib=null;
-function importTimeout(u,ms){
-  return Promise.race([
-    import(u),
-    new Promise(function(_,rj){setTimeout(function(){rj(new Error('cdn-timeout'))},ms)})
-  ]);
-}
 async function loadStrategy(strat){
-  if(trystLib){window.__trystero=trystLib;return true}
-  const sources=SIGNAL_SOURCES[strat]||SIGNAL_SOURCES.nostr;
-  for(let i=0;i<sources.length;i++){
-    netStatus('Загружаю сетевой модуль (источник '+(i+1)+' из '+sources.length+')…');
+  const srcs=['https://esm.run/trystero@0.23.0/'+strat,'https://esm.sh/trystero@0.23.0/'+strat];
+  for(const u of srcs){
     try{
-      trystLib=await importTimeout(sources[i],CDN_TIMEOUT);
-      window.__trystero=trystLib;
-      return true;
-    }catch(e){trystLib=null}
+      const to=new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),12000));
+      const mod=await Promise.race([import(u),to]);
+      window.__trystero=mod;return true;
+    }catch(e){}
   }
   return false;
-}
-function netConfig(){
-  const cfg={appId:'erudit-02'};
-  if(NET.lan){cfg.rtcConfig={iceServers:[]};return cfg}
-  cfg.turnConfig=[{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}];
-  return cfg;
-}
-function netSave(){try{localStorage.setItem('erudit-net',JSON.stringify({strat:NET.strat,lan:NET.lan}))}catch(e){}}
-/* --- LAN: ручной обмен приглашениями, RTCPeerConnection без серверов --- */
-function iceDone(pc){
-  return new Promise(function(res){
-    if(pc.iceGatheringState==='complete')return res();
-    const to=setTimeout(res,4000);
-    pc.addEventListener('icegatheringstatechange',function(){
-      if(pc.iceGatheringState==='complete'){clearTimeout(to);res()}
-    });
-  });
-}
-function lanShim(pc,label){
-  const chans={},actions={};
-  const hJoin=[],hLeave=[];
-  let openN=0,joined=false;
-  function bindCh(ch){
-    ch.onmessage=function(e){
-      let v=e.data;
-      try{v=JSON.parse(e.data)}catch(_){}
-      (actions[ch.label]||[]).forEach(function(f){try{f(v,label)}catch(_){}});
-    };
-    ch.onopen=function(){
-      openN++;
-      if(!joined){joined=true;hJoin.forEach(function(f){try{f(label)}catch(_){}})}
-    };
-    ch.onclose=function(){
-      openN=Math.max(0,openN-1);
-      if(openN===0&&joined){joined=false;hLeave.forEach(function(f){try{f(label)}catch(_){}})}
-    };
-  }
-  pc.ondatachannel=function(e){bindCh(e.channel)};
-  const room={
-    makeAction:function(name){
-      let ch=chans[name];
-      if(!ch){ch=pc.createDataChannel(name);chans[name]=ch;bindCh(ch)}
-      const send=function(d){try{if(ch.readyState==='open')ch.send(JSON.stringify(d))}catch(e){}};
-      return [send,function(f){(actions[name]=actions[name]||[]).push(f)}];
-    },
-    onPeerJoin:function(f){hJoin.push(f)},
-    onPeerLeave:function(f){hLeave.push(f)},
-    leave:function(){try{pc.close()}catch(e){}}
-  };
-  return room;
 }
 function netStatus(t){$('netStatus').textContent=t}
 function netSend(m){if(NET.sendMove)NET.sendMove(m)}
@@ -943,11 +756,11 @@ function renderLobby(){
   const cnt=NET.lobby.list.length+NET.lobby.bots;
   $('lobbyHint').textContent=NET.isHost?('Игроков: '+cnt+'. Настрой доску и начинай.'):'Ждём, когда хост начнёт игру…';
   $('lobbyCfg').style.display=NET.isHost?'block':'none';
-  $('btnLanInvite').style.display=(NET.isHost&&NET.lan)?'block':'none';
   $('btnLobbyStart').style.display=NET.isHost?'block':'none';
   refreshLobbySegs();
 }
-function netBindHost(room){
+function netBindHost(){
+  const room=NET.room;
   const [sendHello,onHello]=room.makeAction('hl');
   const [sendLobby,onLobby]=room.makeAction('lb');
   const [sendState,onState]=room.makeAction('st');
@@ -1002,193 +815,81 @@ function netBindHost(room){
     if(G&&!G.over&&G.players[G.turn].bot){netSendState();setTimeout(botStep,700)}
   });
 }
-function netBindGuest(room){
+function netBindGuest(){
+  const room=NET.room;
   const [sendHello,onHello]=room.makeAction('hl');
   const [sendLobby,onLobby]=room.makeAction('lb');
   const [sendState,onState]=room.makeAction('st');
   const [sendMove,onMove]=room.makeAction('mv');
   NET.sendMove=function(d){sendMove(d)};
   onLobby(function(data){
-    NET.lastMsg=Date.now();
     try{NET.lobby=JSON.parse(data)}catch(e){return}
     show('scrLobby');renderLobby();
   });
   onState(function(data){
-    NET.lastMsg=Date.now();
     try{G=JSON.parse(data)}catch(e){return}
-    NET.started=true;
+    NET.started=true;mode='online-guest';
     cur={sel:null,pls:[]};
     show('scrGame');render();
     if(G.over)showOver();
   });
-  NET.hello=function(d){try{sendHello(d)}catch(e){}};
-  NET.lastMsg=Date.now();
-  NET.hello({name:NET.name});
+  sendHello({name:NET.name});
 }
 async function netCreate(){
   NET.name=($('inName').value.trim()||'Игрок').slice(0,12);
   NET.strat=$('selStrat').value;
-  NET.lan=$('selMode').value==='lan';
-  netSave();
-  if(NET.beat)clearInterval(NET.beat);
   NET.code=String(Math.floor(10000+Math.random()*90000));
   NET.isHost=true;NET.started=false;
-  if(NET.lan){
-    netStatus('Создаю LAN-приглашение…');
-    await lanHostInvite();
-    return;
-  }
-  mode='online-host';
+  NET.lan=(($('selMode')||{}).value==='lan');
+  if(NET.lan){NET.room=lanHostRoom();netBindHost();netStatus('LAN-комната создана — жми «LAN: новое приглашение»');show('scrLobby');renderLobby();return}
   netStatus('Подключаюсь…');
   const ok=await loadStrategy(NET.strat);
-  if(!ok){mode='off';netStatus('Не удалось загрузить сетевой модуль. Проверь интернет или смени сеть.');return}
-  NET.room=window.__trystero.joinRoom(netConfig(),'erudit-'+NET.code);
+  if(!ok){netStatus('Не удалось загрузить сетевую библиотеку. Проверь интернет или смени сеть.');return}
+  NET.room=window.__trystero.joinRoom({appId:'erudit-02'},'erudit-'+NET.code);
   NET.lobby={list:[{name:NET.name,bot:false}],bots:0,size:S.size,hand:S.hand};
-  netBindHost(NET.room);
-  NET.beat=setInterval(function(){if(NET.started)netSendLobby()},10000);
-  netStatus('Комната создана');
-  show('scrLobby');renderLobby();
+  netBindHost();
+  if(!NET.hbTimer)NET.hbTimer=setInterval(function(){if(NET.isHost){if(NET.started&&G)netSendState();else netSendLobby()}},10000);
+  netStatus('Комната создана');show('scrLobby');renderLobby();
 }
-async function lanHostInvite(){
-  const pc=new RTCPeerConnection({iceServers:[]});
-  const label='lan'+(++LAN_N);
-  const room=lanShim(pc,label);
-  mode='online-host';
-  NET.lobby=NET.lobby||{list:[{name:NET.name,bot:false}],bots:0,size:S.size,hand:S.hand};
-  netBindHost(room);
-  NET.room=room;
-  const offer=await pc.createOffer();
-  await pc.setLocalDescription(offer);
-  await iceDone(pc);
-  const code=btoa(JSON.stringify({t:'o',s:pc.localDescription.sdp,l:label}));
-  lanPending=pc;
-  $('lanTitle').textContent='LAN-приглашение';
-  $('lanStep1').textContent='Код приглашения — отправь его другу любым способом (мессенджер, Bluetooth, вслух):';
-  $('lanOut').value=code;
-  $('lanStep2').style.display='block';
-  $('lanIn').value='';
-  $('lanIn').style.display='block';
-  $('btnLanAccept').style.display='block';
-  $('lanMsg').textContent='';
-  ovShow('ovLan');
-}
-async function lanAcceptAnswer(){
-  try{
-    const d=JSON.parse(atob($('lanIn').value.trim()));
-    if(!d||d.t!=='a'||!d.s)throw new Error('bad');
-    await lanPending.setRemoteDescription({type:'answer',sdp:d.s});
-    ovHide('ovLan');
-    if(NET.beat)clearInterval(NET.beat);
-    NET.beat=setInterval(function(){if(NET.started)netSendLobby()},10000);
-    show('scrLobby');renderLobby();
-  }catch(e){
-    $('lanMsg').className='sub warn';
-    $('lanMsg').textContent='Не похоже на код ответа. Проверь и вставь ещё раз.';
-  }
-}
-
 async function netJoin(){
-  NET.name=($('inName').value.trim()||'Игрок').slice(0,12);
-  NET.strat=$('selStrat').value;
-  NET.lan=$('selMode').value==='lan';
-  netSave();
-  if(NET.beat)clearInterval(NET.beat);
-  NET.isHost=false;NET.started=false;
-  if(NET.lan){
-    NET.code=/^\d{5}$/.test($('inCode').value.trim())?$('inCode').value.trim():'';
-    await lanGuestJoin();
-    return;
-  }
   const code=$('inCode').value.trim();
   if(!/^\d{5}$/.test(code)){netStatus('Код — 5 цифр');return}
-  NET.code=code;
-  mode='online-guest';
-  const t0=Date.now();
+  NET.name=($('inName').value.trim()||'Игрок').slice(0,12);
+  NET.code=code;NET.isHost=false;NET.started=false;
+  NET.lan=(($('selMode')||{}).value==='lan');
+  if(NET.lan){NET.room=lanGuestRoom();netBindGuest();lanShowJoin();return}
   netStatus('Подключаюсь…');
-  const ok=await loadStrategy(NET.strat);
-  if(!ok){mode='off';netStatus('Не удалось загрузить сетевой модуль. Проверь интернет или смени сеть.');return}
-  NET.room=window.__trystero.joinRoom(netConfig(),'erudit-'+code);
-  netBindGuest(NET.room);
-  NET.lastMsg=Date.now();
-  netStatus('Ищу комнату…');
-  NET.beat=setInterval(function(){
-    if(NET.started){
-      if(NET.lastMsg&&Date.now()-NET.lastMsg>35000)netStatus('Соединение потеряно. Проверь интернет или попроси хоста пересоздать комнату.');
-      return;
-    }
-    const s=Math.round((Date.now()-t0)/1000);
-    if(s>30){clearInterval(NET.beat);netStatus('Комната не отвечает. Проверь код, сеть сигнализации или попроси хоста пересоздать комнату.');return}
-    netStatus('Подключаемся… осталось ~'+Math.max(1,30-s)+' с');
-    if(NET.hello)NET.hello({name:NET.name});
-  },5000);
-}
-async function lanGuestJoin(){
-  $('lanTitle').textContent='LAN-подключение';
-  $('lanStep1').textContent='Вставь сюда код приглашения от друга (тот, кто нажал «Создать комнату» в режиме LAN):';
-  $('lanOut').value='';
-  $('lanStep2').style.display='none';
-  $('lanIn').value='';
-  $('lanIn').style.display='block';
-  $('btnLanAccept').style.display='block';
-  $('lanMsg').textContent='';
-  ovShow('ovLan');
-}
-async function lanGuestConnect(){
-  let d;
-  try{
-    d=JSON.parse(atob($('lanIn').value.trim()));
-    if(!d||d.t!=='o'||!d.s)throw new Error('bad');
-  }catch(e){
-    $('lanMsg').className='sub warn';
-    $('lanMsg').textContent='Не похоже на код приглашения. Проверь, что скопирован весь код.';
-    return;
+  const prefs=[];const first=($('selStrat')||{}).value;
+  if(first)prefs.push(first);
+  ['nostr','mqtt','torrent'].forEach(function(s){if(prefs.indexOf(s)<0)prefs.push(s)});
+  const names={nostr:'Nostr-релеи',mqtt:'MQTT-брокеры',torrent:'BitTorrent-трекеры'};
+  for(let i=0;i<prefs.length;i++){
+    const s=prefs[i];
+    netStatus('Ищу комнату '+(i+1)+' из '+prefs.length+': '+(names[s]||s)+'…');
+    if(!await loadStrategy(s))continue;
+    try{
+      NET.room=window.__trystero.joinRoom({appId:'erudit-02'},'erudit-'+code);
+      netBindGuest();
+      await waitStarted(15);
+      if(NET.started)return;
+      try{NET.room.leave()}catch(e){}
+    }catch(e){}
   }
-  try{
-    const pc=new RTCPeerConnection({iceServers:[]});
-    const room=lanShim(pc,d.l||'lan');
-    mode='online-guest';
-    netBindGuest(room);
-    NET.room=room;
-    await pc.setRemoteDescription({type:'offer',sdp:d.s});
-    const ans=await pc.createAnswer();
-    await pc.setLocalDescription(ans);
-    await iceDone(pc);
-    const code=btoa(JSON.stringify({t:'a',s:pc.localDescription.sdp,l:d.l||'lan'}));
-    $('lanTitle').textContent='Ответ LAN-соединения';
-    $('lanStep1').textContent='Скопируй этот код и отправь хосту (тому, кто создал приглашение):';
-    $('lanOut').value=code;
-    $('lanStep2').style.display='none';
-    $('lanIn').style.display='none';
-    $('btnLanAccept').style.display='none';
-    $('lanMsg').textContent='После этого хост вставит твой код — и игра соединится.';
-    $('lanMsg').className='sub';
-    if(NET.beat)clearInterval(NET.beat);
-    NET.beat=setInterval(function(){
-      if(NET.started){
-        if(NET.lastMsg&&Date.now()-NET.lastMsg>35000)netStatus('Соединение потеряно.');
-        return;
-      }
-      if(NET.hello)NET.hello({name:NET.name});
-    },8000);
-  }catch(e){
-    mode='off';
-    netStatus('Не удалось установить LAN-соединение. Убедись, что оба устройства в одной Wi-Fi сети.');
-  }
+  netStatus('Комната не отвечает. Проверь код и версию игры у хоста (должна совпадать), или создай LAN-партию.');
 }
-
+function waitStarted(sec){return new Promise(function(res){const t0=Date.now();const iv=setInterval(function(){if(NET.started||Date.now()-t0>sec*1000){clearInterval(iv);res()}},300)})}
 function netLeave(){
-  if(NET.beat)clearInterval(NET.beat);
   if(NET.room)try{NET.room.leave()}catch(e){}
   NET.room=null;NET.started=false;G=null;mode='off';
+  if(NET.hbTimer){clearInterval(NET.hbTimer);NET.hbTimer=null}
   show('scrOnline');
 }
-
 function netStartGame(){
   const players=NET.lobby.list.map(function(p){return{name:p.name,bot:false}});
   for(let i=0;i<NET.lobby.bots;i++)players.push({name:'Бот '+(i+1),bot:true});
   const cfg={size:NET.lobby.size,hand:NET.lobby.hand,players:players};
   G=newGame(cfg);
-  NET.started=true;
+  NET.started=true;mode='online-host';
   netSendState();
   show('scrGame');beginTurnUI();
   const p=G.players[G.turn];
@@ -1231,11 +932,11 @@ function init(){
   $('btnExchange').addEventListener('click',onExchange);
   $('btnExchGo').addEventListener('click',doExchange);
   $('btnExchCancel').addEventListener('click',function(){exchSel=[];ovHide('ovExch')});
-  $('btnFit').addEventListener('click',function(){fitMode=!fitMode;zoomK=1;$('btnFit').textContent=fitMode?'Крупно':'⛶ Вся доска';render()});
+  $('btnFit').addEventListener('click',function(){fitMode=!fitMode;$('btnFit').textContent=fitMode?'Крупно':'⛶ Вся доска';render()});
   $('btnPass').addEventListener('click',onPass);
   $('btnNew').addEventListener('click',onNew);
   $('btnAgain').addEventListener('click',onNew);
-  $('jokerCancel').addEventListener('click',function(){pendingJoker=null;pendingJokerCell=null;ovHide('ovJoker')});
+  $('jokerCancel').addEventListener('click',function(){pendingJoker=null;ovHide('ovJoker')});
   $('btnResume').addEventListener('click',tryResume);
   try{
     const raw=localStorage.getItem('erudit-save');
@@ -1245,65 +946,270 @@ function init(){
     $('dictWarn').style.display=DICT.size?'none':'block';
     $('dictWarn').textContent=DICT.size?('Словарь загружен: '+DICT.size+' слов'):'Файл words.txt не найден — слова не проверяются, боты играют по встроенному словарю. Положи words.txt рядом с игрой, чтобы включить строгую проверку.';
   });
-  // восстановление настроек сети
-  try{
-    const sn=JSON.parse(localStorage.getItem('erudit-net')||'null');
-    if(sn){if(SIGNAL_SOURCES[sn.strat])$('selStrat').value=sn.strat;$('selMode').value=sn.lan?'lan':'normal';NET.strat=sn.strat;NET.lan=!!sn.lan}
-  }catch(e){}
-  $('selMode').addEventListener('change',function(){
-    const lan=$('selMode').value==='lan';
-    $('modeHint').textContent=lan?'LAN: без интернета — оба устройства в одной Wi-Fi сети, соединение через обмен кодами приглашения.':'Обычный режим: играет из любых сетей, где есть интернет.';
-  });
-  // LAN-модалка
-  $('btnLanAccept').addEventListener('click',function(){if(NET.isHost)lanAcceptAnswer();else lanGuestConnect()});
-  $('btnLanCopy').addEventListener('click',function(){
-    const ta=$('lanOut');ta.focus();ta.select();
-    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ta.value).catch(function(){});
-    try{document.execCommand('copy')}catch(e){}
-    $('lanMsg').textContent='Скопировано. Отправь код собеседнику.';
-    $('lanMsg').className='sub';
-  });
-  $('btnLanClose').addEventListener('click',function(){ovHide('ovLan')});
-  $('btnLanInvite').addEventListener('click',lanHostInvite);
-  // перетаскивание выложенных плиток (делегирование)
-  $('boardWrap').addEventListener('touchstart',function(ev){
-    if(ev.touches.length!==1)return;
-    const tEl=ev.target&&ev.target.closest?ev.target.closest('.cell.new'):null;
-    if(!tEl)return;
-    dragTouchStart(ev,{type:'placed',r:+tEl.dataset.r,c:+tEl.dataset.c});
-  },{passive:false});
-  // щипок-масштаб
-  const bw=$('boardWrap');
-  bw.addEventListener('touchstart',function(ev){
-    if(ev.touches.length===2){pinchG={d0:pinchDist(ev.touches),k0:fitMode?1:zoomK,fit0:fitMode};drag=null;pend=null;ghostHide();hiClear()}
-  },{passive:false});
-  bw.addEventListener('touchmove',function(ev){
-    if(!pinchG||ev.touches.length<2)return;
-    ev.preventDefault();
-    const d=pinchDist(ev.touches);let k=pinchG.k0*d/pinchG.d0;
-    if(pinchG.fit0){
-      if(k<=1.25){fitMode=true;zoomK=1;render()}
-      else{pinchG.k0=1.3;pinchG.d0=d;pinchG.fit0=false;fitMode=false;zoomK=1.3;applyZoom()}
-    }else{
-      if(k<0.55){fitMode=true;zoomK=1;render();pinchG=null}
-      else{zoomK=Math.min(k,3);fitMode=false;applyZoom()}
-    }
-  },{passive:false});
-  bw.addEventListener('touchend',function(ev){if(ev.touches.length<2)pinchG=null});
-  bw.addEventListener('touchcancel',function(){pinchG=null});
-  bw.addEventListener('wheel',function(ev){
-    if(!ev.ctrlKey)return;
-    ev.preventDefault();
-    zoomK=Math.max(0.5,Math.min(3,zoomK*(ev.deltaY<0?1.12:0.89)));
-    if(zoomK<0.55){fitMode=true;zoomK=1;render()}
-    else{fitMode=false;applyZoom()}
-  },{passive:false});
   refreshStart();
 }
 if(typeof document!=='undefined')init();
 window.addEventListener('resize',function(){if(G)render();});
 /*INIT-END*/
 
+
+/*LAN-START*/
+function b64e(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
+function b64d(s){return JSON.parse(decodeURIComponent(escape(atob(s.trim()))))}
+function waitIce(pc){return new Promise(function(res){if(pc.iceGatheringState==='complete')return res();let done=false;const f=function(){if(!done){done=true;res()}};pc.addEventListener('icegatheringstatechange',function(){if(pc.iceGatheringState==='complete')f()});setTimeout(f,3000)})}
+function newPc(){return new RTCPeerConnection({iceServers:[]})}
+function lanWire(ch,c,room){
+  c.dc=ch;
+  ch.onopen=function(){if(!c.joined){c.joined=true;room._emit('join',c.id)}room._flush(c)};
+  ch.onclose=function(){if(c.joined){c.joined=false;room._emit('leave',c.id)}};
+  ch.onmessage=function(e){let m;try{m=JSON.parse(e.data)}catch(_){return}
+    (room._acts[m.n]||[]).forEach(function(f){try{f(m.d,c.id)}catch(_){}})
+    if(room._role==='host')room._bc(m.n,m.d,c.id)};
+}
+function lanHostRoom(){
+  const conns=[];let nid=1;const acts={};
+  const room={_role:'host',_acts:acts,_conns:conns,
+    makeAction:function(name){(acts[name]=acts[name]||[]);return[
+      function(data,to){room._send(name,data,to)},
+      function(f){acts[name].push(f)}]},
+    _send:function(name,data,to){const s=JSON.stringify({n:name,d:data});
+      conns.forEach(function(c){if(c.joined&&c.dc&&c.dc.readyState==='open'&&(!to||c.id===to))c.dc.send(s)})},
+    _bc:function(name,data,exceptId){const s=JSON.stringify({n:name,d:data,fwd:1});
+      conns.forEach(function(c){if(c.joined&&c.dc&&c.dc.readyState==='open'&&c.id!==exceptId)c.dc.send(s)})},
+    _emit:function(ev,id){(room['_on'+ev]||[]).forEach(function(f){try{f(id)}catch(_){}})},
+    _flush:function(c){const p=c.pend||[];c.pend=[];p.forEach(function(s){try{c.dc.send(s)}catch(_){}})},
+    onPeerJoin:function(f){(room._onjoin=room._onjoin||[]).push(f)},
+    onPeerLeave:function(f){(room._onleave=room._onleave||[]).push(f)},
+    leave:function(){conns.forEach(function(c){try{c.pc.close()}catch(_){}});conns.length=0},
+    newInvite:function(){
+      return new Promise(function(res,rej){
+        try{
+          const pc=newPc();const c={pc:pc,id:nid++};conns.push(c);
+          const dc=pc.createDataChannel('er');lanWire(dc,c,room);
+          pc.createOffer().then(function(o){return pc.setLocalDescription(o)})
+            .then(function(){return waitIce(pc)})
+            .then(function(){res(b64e({t:'i',s:pc.localDescription.sdp}))}).catch(rej);
+        }catch(e){rej(e)}
+      });
+    },
+    acceptAnswer:function(codeStr){
+      try{
+        const o=b64d(codeStr);if(o.t!=='a')return false;
+        const con=conns.filter(function(c){return !c.answered}).pop();
+        if(!con)return false;con.answered=true;
+        con.pc.setRemoteDescription({type:'answer',sdp:o.s});return true;
+      }catch(e){return false}
+    }};
+  return room;
+}
+function lanGuestRoom(){
+  const acts={};let dc=null,pc=null;
+  const room={_role:'guest',_acts:acts,_pend:[],
+    makeAction:function(name){return[
+      function(data){const s=JSON.stringify({n:name,d:data});if(dc&&dc.readyState==='open')dc.send(s);else room._pend.push(s)},
+      function(f){(acts[name]=acts[name]||[]).push(f)}]},
+    _flush:function(){const p=room._pend;room._pend=[];p.forEach(function(s){try{dc.send(s)}catch(_){}})},
+    _emit:function(ev){(room['_on'+ev]||[]).forEach(function(f){try{f('host')}catch(_){}})},
+    onPeerJoin:function(f){(room._onjoin=room._onjoin||[]).push(f)},
+    onPeerLeave:function(f){(room._onleave=room._onleave||[]).push(f)},
+    leave:function(){try{pc&&pc.close()}catch(_){}},
+    acceptInvite:function(codeStr){
+      return new Promise(function(res,rej){
+        try{
+          const o=b64d(codeStr);if(o.t!=='i')return rej(new Error('Это не код приглашения'));
+          pc=newPc();
+          pc.ondatachannel=function(e){dc=e.channel;
+            dc.onopen=function(){room._emit('join');room._flush()};
+            dc.onclose=function(){room._emit('leave')};
+            dc.onmessage=function(ev){let m;try{m=JSON.parse(ev.data)}catch(_){return}
+              (acts[m.n]||[]).forEach(function(f){try{f(m.d,'host')}catch(_){}})}};
+          pc.setRemoteDescription({type:'offer',sdp:o.s})
+            .then(function(){return pc.createAnswer()})
+            .then(function(a){return pc.setLocalDescription(a)})
+            .then(function(){return waitIce(pc)})
+            .then(function(){res(b64e({t:'a',s:pc.localDescription.sdp}))}).catch(rej);
+        }catch(e){rej(e)}
+      });
+    }};
+  return room;
+}
+function lanClose(){const o=$('ovLan');if(o)o.style.display='none'}
+function lanDialogEl(){
+  if($('ovLan'))return $('ovLan');
+  const o=document.createElement('div');o.id='ovLan';
+  o.style.cssText='position:fixed;inset:0;background:rgba(40,30,20,.55);z-index:2000;display:none;align-items:center;justify-content:center;padding:16px';
+  const card=document.createElement('div');
+  card.style.cssText='background:#fff7ec;border-radius:16px;padding:18px;max-width:480px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.3)';
+  card.innerHTML='<h3 style="margin:0 0 10px">LAN-соединение</h3>'
+    +'<div id="lanHostBox" style="display:none">'
+    +'<div class="lbl">Код приглашения (передай другу):</div>'
+    +'<textarea id="lanCodeOut" class="inp" rows="4" readonly></textarea>'
+    +'<button class="btn" id="btnLanCopy">Скопировать код</button>'
+    +'<div class="lbl" style="margin-top:10px">Вставь сюда код ответа друга:</div>'
+    +'<textarea id="lanCodeIn" class="inp" rows="4" placeholder="код ответа"></textarea>'
+    +'<button class="btn" id="btnLanAccept">Принять</button></div>'
+    +'<div id="lanGuestBox" style="display:none">'
+    +'<div class="lbl">Вставь код приглашения хоста:</div>'
+    +'<textarea id="lanInviteIn" class="inp" rows="4" placeholder="код приглашения"></textarea>'
+    +'<button class="btn" id="btnLanJoin">Подключиться</button>'
+    +'<div class="lbl" style="margin-top:10px">Твой код ответа (передай хосту):</div>'
+    +'<textarea id="lanCodeAns" class="inp" rows="4" readonly></textarea></div>'
+    +'<button class="btn" id="btnLanClose" style="margin-top:10px">Закрыть</button>';
+  o.appendChild(card);document.body.appendChild(o);
+  $('btnLanClose').addEventListener('click',lanClose);
+  $('btnLanCopy').addEventListener('click',function(){const ta=$('lanCodeOut');ta.select();try{if(navigator.clipboard)navigator.clipboard.writeText(ta.value)}catch(e){}try{document.execCommand('copy')}catch(e){}});
+  $('btnLanAccept').addEventListener('click',function(){
+    if(NET.room&&NET.room.acceptAnswer){
+      if(NET.room.acceptAnswer($('lanCodeIn').value)){lanClose();netStatus('LAN: соединение устанавливается…')}
+      else netStatus('Код ответа не распознан');
+    }});
+  $('btnLanJoin').addEventListener('click',function(){
+    if(!(NET.room&&NET.room.acceptInvite))return;
+    $('lanCodeAns').value='устанавливаю соединение…';
+    NET.room.acceptInvite($('lanInviteIn').value).then(function(ans){$('lanCodeAns').value=ans;netStatus('LAN: передай хосту свой код ответа')}).catch(function(e){$('lanCodeAns').value='Ошибка: '+e.message});
+  });
+  return o;
+}
+function lanShowHost(){const o=lanDialogEl();$('lanHostBox').style.display='block';$('lanGuestBox').style.display='none';o.style.display='flex'}
+function lanShowJoin(){const o=lanDialogEl();$('lanHostBox').style.display='none';$('lanGuestBox').style.display='block';o.style.display='flex'}
+function lanNewInvite(){
+  if(!(NET.room&&NET.room.newInvite)){netStatus('Сначала создай LAN-комнату');return}
+  lanShowHost();
+  $('lanCodeOut').value='создаю код…';
+  NET.room.newInvite().then(function(c){$('lanCodeOut').value=c;netStatus('LAN: код готов — передай другу')}).catch(function(e){$('lanCodeOut').value='Ошибка: '+e.message});
+}
+function injectOnlineUI(){
+  const sel=$('selStrat');if(!sel||$('selMode'))return;
+  const lbl=document.createElement('div');lbl.className='lbl';lbl.textContent='Режим подключения';lbl.style.marginTop='10px';
+  const sm=document.createElement('select');sm.id='selMode';sm.className='inp';
+  sm.innerHTML='<option value="net">Обычный (интернет)</option><option value="lan">LAN — одна Wi-Fi сеть</option>';
+  const hint=document.createElement('div');hint.id='modeHint';hint.className='lbl';hint.style.cssText='font-size:12px;font-weight:400;opacity:.75';
+  sel.parentNode.insertBefore(lbl,sel);sel.parentNode.insertBefore(sm,sel);sel.parentNode.insertBefore(hint,sel);
+  const upd=function(){const lan=sm.value==='lan';
+    hint.textContent=lan?'LAN: устройства в одной Wi-Fi сети, интернет не нужен. Обмен кодами приглашения.':'Обычный режим: играет из любых сетей, где есть интернет.';
+    try{localStorage.setItem('erud_lan',lan?'1':'0')}catch(e){}};
+  sm.addEventListener('change',upd);
+  try{if(localStorage.getItem('erud_lan')==='1')sm.value='lan'}catch(e){}
+  upd();
+  // кнопка LAN-приглашения в лобби
+  const ls=$('btnLobbyStart');
+  if(ls&&!$('btnLanInvite')){
+    const b=document.createElement('button');b.id='btnLanInvite';b.className='btn';b.textContent='LAN: новое приглашение';
+    b.addEventListener('click',lanNewInvite);
+    ls.parentNode.insertBefore(b,ls);
+  }
+}
+function injectOnlineUI_safe(){try{injectOnlineUI()}catch(e){}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',injectOnlineUI_safe);else injectOnlineUI_safe();
+/*LAN-END*/
+
+/*GESTURES-START*/
+let zoomK=1,PCH=null,DRG_G=null,__hiEl=null,__pendDrag=null,__dragging=false;
+window.__dragT=0;
+function dist2(ts){const dx=ts[0].clientX-ts[1].clientX,dy=ts[0].clientY-ts[1].clientY;return Math.sqrt(dx*dx+dy*dy)||1}
+function cellFromPoint(x,y){
+  if(!G)return null;
+  const b=$('board');if(!b)return null;
+  const r=b.getBoundingClientRect();
+  if(x<r.left||x>=r.right||y<r.top||y>=r.bottom)return null;
+  const cs=r.width/G.size;
+  return {r:Math.floor((y-r.top)/cs),c:Math.floor((x-r.left)/cs)};
+}
+function killGhost(){if(DRG_G){try{DRG_G.remove()}catch(e){}DRG_G=null}}
+function clearHi(){if(__hiEl){__hiEl.classList.remove('dropOk','dropBad');__hiEl=null}}
+function placeGhost(tt){if(!DRG_G)return;DRG_G.style.left=tt.clientX+'px';DRG_G.style.top=tt.clientY+'px'}
+function beginDrag(tt){
+  __dragging=true;
+  const g=__pendDrag.el.cloneNode(true);
+  g.classList.add('ghost');g.classList.remove('picked');
+  g.style.width=__pendDrag.el.offsetWidth+'px';g.style.height=__pendDrag.el.offsetHeight+'px';
+  g.style.transform='translate(-50%,-60%)';
+  document.body.appendChild(g);DRG_G=g;placeGhost(tt);
+  if(__pendDrag.src==='cell')__pendDrag.el.classList.add('dragSrc');
+}
+function moveDrag(tt){
+  placeGhost(tt);
+  clearHi();
+  const p=cellFromPoint(tt.clientX,tt.clientY);
+  if(p){
+    const b=$('board').children;
+    const idx=p.r*G.size+p.c;
+    const el=b[idx];
+    if(el){
+      const occ=cellAt(G,p.r,p.c)||cur.pls.some(function(x){return x.r===p.r&&x.c===p.c&&x.t!==__pendDrag.t});
+      el.classList.add(occ?'dropBad':'dropOk');__hiEl=el;
+    }
+  }
+}
+function endDrag(tt){
+  window.__dragT=Date.now();
+  const from=__pendDrag;__pendDrag=null;
+  const wasDragging=__dragging;__dragging=false;
+  killGhost();clearHi();
+  if(from&&from.el)from.el.classList.remove('dragSrc');
+  if(!from||!wasDragging||!canInput())return;
+  const p=tt?cellFromPoint(tt.clientX,tt.clientY):null;
+  if(!p){
+    if(from.src==='cell'){cur.pls=cur.pls.filter(function(x){return x.t!==from.t});render()}
+    return;
+  }
+  if(from.src==='hand'){placeTileAt(from.t,p.r,p.c)}
+  else{
+    const pl=cur.pls.find(function(x){return x.t===from.t});
+    if(!pl)return;
+    const occupied=cur.pls.some(function(x){return x.r===p.r&&x.c===p.c&&x.t!==pl.t});
+    if(occupied&&!(p.r===from.r&&p.c===from.c))return;
+    pl.r=p.r;pl.c=p.c;render();
+  }
+}
+function placeTileAt(t,r,c){
+  if(cellAt(G,r,c))return;
+  if(cur.pls.some(function(x){return x.r===r&&x.c===c}))return;
+  if(t.l==='?'&&!t.ch){cur.sel=t;pendingJoker=t;buildJoker();ovShow('ovJoker');return}
+  cur.pls.push({r:r,c:c,tile:t});cur.sel=null;render();
+}
+function handlePinch(e){
+  const d=dist2(e.touches);
+  const k=PCH.k0*d/PCH.d0;
+  if(k<=1.02){fitMode=true;zoomK=1}else{fitMode=false;zoomK=k}
+  render();
+}
+function initGestures(){
+  if(window.__gestDone)return;window.__gestDone=true;
+  document.addEventListener('touchstart',function(e){
+    if(e.touches.length===2){
+      const el1=document.elementFromPoint(e.touches[0].clientX,e.touches[0].clientY);
+      const el2=document.elementFromPoint(e.touches[1].clientX,e.touches[1].clientY);
+      const inB=(el1&&el1.closest&&el1.closest('#boardWrap'))||(el2&&el2.closest&&el2.closest('#boardWrap'));
+      if(inB){PCH={d0:dist2(e.touches),k0:zoomK||1};__pendDrag=null;__dragging=false;killGhost();clearHi()}
+      return;
+    }
+  },{passive:false});
+  document.addEventListener('touchmove',function(e){
+    if(PCH&&e.touches.length===2){handlePinch(e);e.preventDefault();return}
+    if(PCH&&e.touches.length!==2){PCH=null;return}
+    if(!__pendDrag)return;
+    const tt=e.touches[0];
+    if(!__dragging){
+      if(Math.sqrt(Math.pow(tt.clientX-__pendDrag.x,2)+Math.pow(tt.clientY-__pendDrag.y,2))<12)return;
+      beginDrag(tt);
+    }
+    e.preventDefault();moveDrag(tt);
+  },{passive:false});
+  document.addEventListener('touchend',function(e){
+    if(PCH){if(e.touches.length<2)PCH=null;return}
+    if(__dragging){endDrag(e.changedTouches[0]);e.preventDefault()}
+    __pendDrag=null;
+  },{passive:false});
+  document.addEventListener('touchcancel',function(){PCH=null;__pendDrag=null;if(__dragging){__dragging=false;killGhost();clearHi();if(__pendDrag&&__pendDrag.el)__pendDrag.el.classList.remove('dragSrc')}});
+  const bw=$('boardWrap');
+  if(bw)bw.addEventListener('wheel',function(e){
+    if(!e.ctrlKey||!G)return;e.preventDefault();
+    fitMode=false;zoomK=Math.max(1,(zoomK||1)*(e.deltaY<0?1.12:0.9));render();
+  },{passive:false});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initGestures);else initGestures();
+/*GESTURES-END*/
 </script>
 </body>
 </html>
