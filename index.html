@@ -191,9 +191,12 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
   <button id="jokerCancel" class="btn btn-ghost sm">Отмена</button>
 </div></div>
 
-<div class="ver" id="verBadge">Эрудит v0.3.2</div>
+<div class="ver" id="verBadge">Эрудит v0.3.3</div>
 
 <script>
+window.onerror = function(msg, url, line, col, error) {
+  alert("Ошибка: " + msg + "\nСтрока: " + line);
+};
 
 /*ENGINE-START*/
 const VERSION='0.2.13';
@@ -344,13 +347,18 @@ function setDict(arr){DICT=new Set(arr)}
 const WORDS_FALLBACK='АБРИКОС АВТОБУС АВТОМАТ АВТОМОБИЛЬ АГАТ АД АДРЕС АЗБУКА АКАЦИЯ АКВАРИУМ АККОРД АКТЕР АКУЛА АЛЛЕЯ АЛМАЗ АЛФАВИТ АЛЬБОМ АНАНАС АНГЕЛ АНТЕННА АПЕЛЬСИН АПТЕКА АРБУЗ АРГУМЕНТ АРМИЯ АРТЕРИЯ АРФА АРХИВ АС АСТРА АСФАЛЬТ АТЛАС АТОМ АФИША АЭРОПОРТ БАБУШКА БАГАЖ БАГАЖНИК БАЗА БАК БАЛАЛАЙКА БАЛЕТ БАНАН БАНК БАНКА БАНТ БАР БАРАБАН БАРАБАНЩИК БАРАК БАРАН БАССЕЙН БАТАРЕЯ БАТОН БАШНЯ БЕГ БЕГУН БЕДА БЕЛКА БЕНЗИН БЕРЕГ БЕРЕЗА БЕРЛОГА БЕСЕДА БЕТОН БИБЛИОТЕКА БИЛЕТ БИНТ БИТВА БЛИН БЛОКНОТ БЛЮДО БОБЕР БОЙ БОК БОКАЛ БОЛОТО БОЛЬ БОЛЬНОЙ БОР БОРЩ БОТИНОК БОЧКА БРАТ БРИГАДА БРОШЬ БРЮКИ БУБЕН БУДИЛЬНИК БУКВА БУКЕТ БУЛКА БУМАГА БУМАЖНИК БУРАН БУТЕРБРОД БУТЫЛКА БУХГАЛТЕР БЫК ВАГОН ВАЗА ВАКЦИНА ВАЛЕНКИ ВАЛЮТА ВАНИЛЬ ВАННА ВАРЕЖКИ ВАФЛИ ВЕДРО ВЕЕР ВЕК ВЕНА ВЕНИК ВЕСЛО ВЕСНА ВЕТЕР ВЕЧЕР ВЕЩЬ ВИД ВИЛКА ВИНОГРАД ВИТАМИН ВИШНЯ ВКЛАД ВЛАСТЬ ВНИМАНИЕ ВНУК ВОДА ВОДИТЕЛЬ ВОДОПАД ВОЗДУХ ВОКЗАЛ ВОЛ ВОЛК ВОЛНА ВОЛОС ВОЛШЕБНИК ВОПРОС ВОР ВОРОБЕЙ ВОРОНА ВОРОТА ВОСТОК ВРАЧ ВРЕМЯ ВСЕЛЕННАЯ ВУЛКАН ВЫДРА ВЫСТАВКА ВЫХОД ВЬЮГА ГАЗЕТА ГАЛЛЕРЕЯ ГАЛСТУК ГАМАК ГАММА ГАРАЖ ГЕРОЙ ГИРЛЯНДА ГИТАРА ГЛАВА ГЛАЗ ГЛИНА ГЛОБУС ГОД ГОЛОВА ГОЛОС ГОЛУБЬ ГОН ГОРА ГОРОД ГОРОХ ГОСТЬ ГРАДУСНИК ГРАНИТ ГРАФИК ГРЕБЕНЬ ГРИБ ГРОЗА ГРОМ ГРУДЬ ГРУППА ГРУША ГУБКА ГУСЬ ДАР ДАЧА ДВЕРЬ ДВИГАТЕЛЬ ДВОЙКА ДВОРЕЦ ДЕВОЧКА ДЕВУШКА ДЕД ДЕДУШКА ДЕНЬ ДЕНЬГИ ДЕРЕВО ДЕСЕРТ ДЕТАЛЬ ДЕТИ ДЕТСТВО ДИВАН ДИКТАНТ ДИРЕКТОР ДИРИЖЕР ДИСК ДЛИНА ДНЕВНИК ДОЖДЬ ДОКТОР ДОКУМЕНТ ДОЛ ДОЛЛАР ДОМ ДОРОГА ДОСКА ДОЧКА ДОЧЬ ДРАКОН ДРУГ ДРУЖБА ДУБ ДУГА ДУМА ДУПЛО ДУХ ДУШ ДЫМ ДЫНЯ ДЫРА ДЯДЯ ЕВРО ЕДА ЕДИНИЦА ЕЖ ЕЖИК ЕЛЬ ЕРШ ЖАБА ЖАВОРОНОК ЖАР ЖЕЛЕЗО ЖЕЛУДЬ ЖЕМЧУГ ЖЕНА ЖЕНЩИНА ЖИВОТ ЖИЗНЬ ЖИРАФ ЖУК ЖУРАВЛЬ ЖУРНАЛ ЗАВОД ЗАГАДКА ЗАДАНИЕ ЗАДАЧА ЗАЖИГАЛКА ЗАКОН ЗАЛ ЗАМОК ЗАНЯТИЕ ЗАПАХ ЗАПИСКА ЗАПРАВКА ЗАРПЛАТА ЗАРЯДКА ЗВЕЗДА ЗВОН ЗВОНОК ЗВУК ЗДАНИЕ ЗДОРОВЬЕ ЗЕБРА ЗЕМЛЯ ЗЕМЛЯНИКА ЗЕРКАЛО ЗИМА ЗЛОБА ЗНАК ЗНАНИЕ ЗОЛОТО ЗОНТ ЗУБ ЗУБР ЗУД ИГЛА ИГОЛКА ИГРА ИДЕЯ ИЗБА ИЗЛОЖЕНИЕ ИЗЮМ ИКРА ИЛ ИНЖЕНЕР ИНТЕРНЕТ ИОН ИРИС ИСК ИСКРА ИСТОК ИСТОРИЯ ИЮЛЬ ИЮНЬ КАБАН КАБЕЛЬ КАБИНЕТ КАВЫЧКИ КАДР КАКАО КАЛЕНДАРЬ КАЛИНА КАМЕНЬ КАМЕРА КАНАЛ КАНАРЕЙКА КАНИКУЛЫ КАПИТАН КАПЛИ КАПОТ КАПУСТА КАРАВАЙ КАРАНДАШ КАРЕТА КАРТА КАРТИНА КАРТОШКА КАССА КАССИР КАСТРЮЛЯ КАТАЛОГ КАТЕР КАФЕ КАЧЕЛИ КАШЕЛЬ КВАДРАТ КВАРТИРА КВАС КВИТАНЦИЯ КЕДР КЕНГУРУ КЕРАМИКА КЕФИР КИНО КИСКА КИСТЬ КИТ КЛАД КЛАКСОН КЛАСС КЛЕВЕР КЛЕЙ КЛЕТКА КЛЮЧ КНИГА КОВЕР КОД КОЖА КОЗА КОЛ КОЛБАСА КОЛЕНО КОЛЕСО КОМАР КОМНАТА КОМПАС КОМПЬЮТЕР КОНВЕРТ КОНДУКТОР КОНФЕТА КОПЕЙКА КОРА КОРАБЛЬ КОРОБКА КОРОЛЕВА КОРОЛЬ КОСА КОСТЬ КОСТЮМ КОТ КОТЛЕТА КОФЕ КОФЕВАРКА КОФТА КОШЕЛЕК КРАБ КРАЙ КРАН КРАСКА КРЕМ КРЕСЛО КРОВАТЬ КРОВЬ КРОЛИК КРУГ КРУЖКА КРУПА КРЫЛО КРЫСА КРЫША КРЫШКА КУБ КУБИК КУВАЛДА КУВШИН КУКЛА КУКУРУЗА КУЛАК КУЛЬТУРА КУПОЛ КУРА КУРИЦА КУРТКА КУСТ КУХНЯ КУШАНЬЕ ЛАДОНЬ ЛАМПА ЛАПА ЛАСТИК ЛАСТОЧКА ЛЕБЕДЬ ЛЕВ ЛЕГЕНДА ЛЕД ЛЕЙКА ЛЕМОНАД ЛЕМУР ЛЕС ЛЕСТНИЦА ЛЕТО ЛИМОН ЛИНЕЙКА ЛИНИЯ ЛИПА ЛИСА ЛИСТ ЛИСТОК ЛИЦО ЛОЖКА ЛОЖЬ ЛОКОТЬ ЛОПАТКА ЛОСЬ ЛОТО ЛОШАДЬ ЛУГ ЛУЖА ЛУНА ЛУЧ ЛЫЖИ ЛЫЖНИК ЛЮБОВЬ ЛЮДИ ЛЮК ЛЮСТРА ЛЯГУШКА МАГАЗИН МАГНИТ МАЗЬ МАЙ МАК МАЛИНА МАЛЫШ МАМА МАНДАРИН МАРКА МАРШРУТ МАСЛЕНКА МАСЛО МАСТЬ МАТРАС МАТРАЦ МАТЬ МАШИНА МАЯК МЕБЕЛЬ МЕДВЕДЬ МЕДИЦИНА МЕДСЕСТРА МЕЛ МЕЛОДИЯ МЕЛЬНИЦА МЕНЮ МЕСТО МЕСЯЦ МЕТЕОР МЕТЕОРИТ МЕТЛА МЕТРО МЕХАНИК МЕЧ МЕЧТА МЕШОК МИНУТА МИР МИШКА МНЕНИЕ МНОГО МОЗГ МОЛОКО МОЛОТОК МОНЕТА МОРЕ МОРКОВЬ МОРОЖЕНОЕ МОРОЗ МОСТ МОТОР МУЖ МУЖЧИНА МУЗЫКАНТ МУКА МУЛЬТФИЛЬМ МУРАВЕЙ МУСОР МЫЛО МЫСЛЬ МЫШКА МЫШЦА МЫШЬ МЯЧ НАБОР НАДПИСЬ НАЗВАНИЕ НАПЕРСТОК НАПИСАТЬ НАРОД НАСМОРК НАУКА НАУШНИКИ НЕ НЕБО НЕДЕЛЯ НЕРВ НОГА НОГОТЬ НОЖ НОЖНИЦЫ НОС НОСКА НОТА НОУТБУК НОЧЬ НОЯБРЬ НУЖДА НУЛЬ ОБГОН ОБЕД ОБЛАКО ОБЪЯВЛЕНИЕ ОВОЩИ ОВЦА ОГОНЬ ОГОРОД ОДА ОДЕЖДА ОДЕЯЛО ОЗЕРО ОКЕАН ОКНО ОКОП ОКТЯБРЬ ОКУЛИСТ ОЛЕНЬ ОЛИВА ОРЕХ ОСА ОСЕЛ ОСЕНЬ ОСЬМИНОГ ОТВЕТ ОТЕЛЬ ОТЕЦ ОТКАЗ ОХОТА ОЦЕНКА ОЧКИ ОШИБКА ПАКЕТ ПАЛАТКА ПАЛЕЦ ПАЛЬТО ПАМЯТНИК ПАМЯТЬ ПАНДА ПАПА ПАПКА ПАР ПАРК ПАРКОВКА ПАРУС ПАСТА ПАЦИЕНТ ПЕВЕЦ ПЕДАЛЬ ПЕНА ПЕНАЛ ПЕНЬ ПЕПЕЛ ПЕРЕМЕНА ПЕРЕСКАЗ ПЕРЕЧНИЦА ПЕРЧАТКА ПЕРЬЯ ПЕСНЯ ПЕСОК ПЕТУХ ПЕЧАЛЬ ПЕЧКА ПИАНИСТ ПИВО ПИЛА ПИЛОТ ПИРАМИДА ПИРОГ ПИРОЖОК ПИСАТЕЛЬ ПИСЬМО ПИТАНИЕ ПИЦЦА ПИШЕТСЯ ПИШУ ПЛАВАНИЕ ПЛАНЕТА ПЛАНШЕТ ПЛАТФОРМА ПЛАТЬЕ ПЛАЧ ПЛЕД ПЛЕМЯННИК ПЛЕЧО ПЛИТА ПЛОВЕЦ ПОБЕДА ПОБЕРЕЖЬЕ ПОВАР ПОВЕСТЬ ПОГОДА ПОДРУГА ПОДУШКА ПОЕЗД ПОИСК ПОКРЫВАЛО ПОЛ ПОЛДЕНЬ ПОЛЕ ПОЛКА ПОЛНОЧЬ ПОЛОТЕНЦЕ ПОЛЬЗА ПОМИДОР ПОНЧИК ПОПУГАЙ ПОРОГ ПОРТ ПОРТФЕЛЬ ПОСУДА ПОТОЛОК ПОЧТА ПОЭМА ПОЭТ ПРАВИЛО ПРАВИЛЬНОЕ ПРАЗДНИК ПРЕДМЕТ ПРЕЗИДЕНТ ПРЕССА ПРИВЕТ ПРИВЫЧКА ПРИМЕР ПРИНТЕР ПРИРОДА ПРОБЛЕМА ПРОВОД ПРОГРАММА ПРОДАВЕЦ ПРОДУКТ ПРОЕКТ ПРОСТУДА ПРОФЕССИЯ ПРУД ПРЫГУН ПРЫЖОК ПТИЦА ПУГАЛО ПУЗЫРЬ ПУЛЬС ПУЛЬТ ПУСТЫНЯ ПУТЬ ПУШКА ПЫЛЕСОС ПЫЛЬ ПЯТЕРКА ПЯТНИЦА ПЯТНО РАБОТА РАДИО РАДУГА РАЗМЕР РАЙ РАЙОН РАКЕТА РАНА РАСПАСКА РАСПИСАНИЕ РАСПЧЕСКА РАССКАЗ РАССТОЯНИЕ РАСЧЕТКА РЕБЕНОК РЕВЕНЬ РЕДЬКА РЕЗИНА РЕКА РЕМОНТ РЕПА РЕСТОРАН РЕЧКА РЕЧЬ РЕШЕНИЕ РОГ РОДИТЕЛИ РОЗА РОЗЕТКА РОМАН РОМАШКА РОСА РОТ РУБАШКА РУБЛЬ РУКА РУКАВ РУЛЬ РУЧЕЙ РУЧКА РЫБА РЫНОК РЮКЗАК РЮМКА РЯБИНА РЯД САД САДОВНИК САЛАТНИЦА САМОВАР САМОЛЕТ САНИ САПОГ САХАР САХАРНИЦА СВАТ СВЕКЛА СВЕТ СВЕТОФОР СВЕЧА СВИНЬЯ СЕВЕР СЕКРЕТ СЕКУНДА СЕЛО СЕМЬЯ СЕНТЯБРЬ СЕРА СЕРВЕТКА СЕРДЦЕ СЕРЕБРО СЕСТРА СЕТЬ СИГНАЛ СИЛА СИРЕНЬ СИТУАЦИЯ СКАЗКА СКАМЕЙКА СКАНЕР СКАТЕРТЬ СКВОРЕЦ СКЛАД СКОВОРОДА СКОТ СКРИПАЧ СКРИПКА СКУЛЬПТОР СЛЕД СЛЕЗА СЛОВАРЬ СЛОВО СЛОГ СЛОЖНОСТЬ СЛОН СЛУХ СЛУЧАЙ СМЕХ СМОРОДИНА СНЕГ СНЕГИРЬ СОБАКА СОВЕТ СОК СОЛДАТ СОЛНЦЕ СОЛОНКА СОЛЬ СОМ СОН СОСНА СОУС СОЧИНЕНИЕ СПАЛЬНЯ СПИНА СПИСОК СПОРТ СПОРТСМЕН СТАДИОН СТАКАН СТАНЦИЯ СТАРТ СТАТЬЯ СТАЯ СТЕКЛО СТЕНА СТЕПЬ СТИХ СТИХИ СТОЛ СТОЛЯР СТОП СТОРОНА СТОЯНКА СТРАНА СТРАНИЦА СТРАХ СТРЕЛА СТРОКА СТРУКТУРА СТУДЕНТ СТУЛ СТУПЕНЬ СУББОТА СУД СУМКА СУП СУРОК СУТКИ СУХАРЬ СФЕРА СХЕМА СЧЕТЫ СЫН СЫР ТАБЛЕТКА ТАБЛИЦА ТАБУРЕТКА ТАЙГА ТАЙНА ТАКСИ ТАНЦОР ТАРАКАН ТАРЕЛКА ТВОРОГ ТЕАТР ТЕКСТ ТЕЛЕВИЗОР ТЕЛЕФОН ТЕЛО ТЕМА ТЕМНОТА ТЕННИС ТЕНЬ ТЕПЛО ТЕРЕМ ТЕСТ ТЕСТО ТЕТРАДЬ ТЕХНИКА ТЕЧЬ ТИГР ТИР ТИШИНА ТОМАТ ТОН ТОННА ТОПОР ТОРМОЗ ТОРТ ТРАВА ТРАВМА ТРАМВАЙ ТРАНСПОРТ ТРАССА ТРЕНАЖЕР ТРОЙКА ТРОЛЛЕЙБУС ТРОТУАР ТРУБА ТРУД ТУАЛЕТ ТУМАН ТУФЛИ ТУЧА ТЫКВА ТЮЛЬПАН УБРАТЬ УГОЛ УГОЛЬ УДАЧА УДЛИНИТЕЛЬ УЖ УЗЕЛ УЗОР УКРАШЕНИЕ УЛИЦА УМ УПРАЖНЕНИЕ УРАГАН УРОВЕНЬ УРОЖАЙ УРОК УС УСЫ УТКА УТРО УХО УЧЕБА УЧЕБНИК УЧЕНИК УЧЕНЫЙ УЧИТЕЛЬ УЮТ ФАБРИКА ФАРА ФАРТУК ФЕВРАЛЬ ФЕРМА ФИНАЛ ФИНИШ ФИРМА ФЛАГ ФЛЕЙТА ФЛЕШКА ФОНАРЬ ФОРМА ФОРМУЛА ФОТОГРАФИЯ ФРАЗА ФРУКТ ФУТБОЛ ФУТБОЛИСТ ХАЛАТ ХВОСТ ХВОЯ ХИМИЯ ХЛЕБ ХЛЕБНИЦА ХЛОПОК ХОББИ ХОЗЯИН ХОККЕИСТ ХОЛОД ХОМЯК ХОР ХОРОВОД ХРЕБЕТ ХУДОЖНИК ЦАПЛЯ ЦВЕТ ЦВЕТОК ЦЕЛЬ ЦЕНТ ЦЕНТР ЦЕПЬ ЦИРК ЦИРКУЛЬ ЦИФРА ЧАЙ ЧАЙНИК ЧАС ЧАСЫ ЧАШКА ЧЕК ЧЕЛОВЕК ЧЕМОДАН ЧЕРЕМУХА ЧЕРЕПАХА ЧЕРНИКА ЧЕРПАК ЧЕРТА ЧЕСНОК ЧЕТВЕРГ ЧЕТВЕРКА ЧИСЛО ЧУДО ЧУЛКИ ШАГ ШАЙБА ШАМПУНЬ ШАПКА ШАР ШАРИК ШАХМАТИСТ ШАХТА ШЕЛК ШЕРСТЬ ШЕСТ ШЕЯ ШИНА ШКАФ ШКОЛА ШКУРА ШЛЯПА ШМЕЛЬ ШНУР ШОКОЛАД ШОССЕ ШПАЛА ШПРИЦ ШТОРА ШТУРВАЛ ШУМ ШУРУП ШУТКА ЩЕЛЬ ЩЕНОК ЩЕТКА ЩИ ЩУКА ЭКЗАМЕН ЭКРАН ЭЛЕКТРИК ЭЛЕКТРИЧКА ЭНЕРГИЯ ЭРА ЭСКАЛАТОР ЭТАЖ ЭТАП ЭХО ЮБКА ЮГ ЮЛА ЮМОР ЮНОША ЮПИТЕР ЮРТА ЯБЛОКО ЯГОДА ЯД ЯДРО ЯЗЫК ЯКОРЬ ЯМА ЯНВАРЬ ЯНТАРЬ ЯР ЯРМАРКА ЯЩЕР ЯЩИК'.split(' ');
 const BOT_WORDS=new Set(WORDS_FALLBACK);
 function loadDict(){
-  return fetch('./words.txt?r='+Date.now(),{cache:'no-store'})
-    .then(function(r){if(!r.ok)throw 0;return r.text()})
-    .then(function(txt){
-      const lines=txt.split(/\r?\n/);
-      setDict(lines.map(function(w){return normL(w.trim().toUpperCase())}).filter(Boolean));
-    })
-    .catch(function(){DICT=new Set()});
+  try {
+    return fetch('./words.txt?r='+Date.now(),{cache:'no-store'})
+      .then(function(r){if(!r.ok)throw 0;return r.text()})
+      .then(function(txt){
+        const lines=txt.split(/\r?\n/);
+        setDict(lines.map(function(w){return normL(w.trim().toUpperCase())}).filter(Boolean));
+      })
+      .catch(function(){DICT=new Set()});
+  } catch(e) {
+    DICT = new Set();
+    return Promise.resolve();
+  }
 }
 /*ENGINE-END*/
 
@@ -453,6 +461,7 @@ function ovHide(id){$(id).classList.remove('show')}
 
 function suggestHand(total){return total<=2?7:(total===3?6:5)}
 function buildSeg(el,values,current,cb){
+  if (!el) return;
   el.innerHTML='';
   values.forEach(function(v){
     const b=document.createElement('button');
@@ -1028,54 +1037,58 @@ function netStartGame(){
 
 /*INIT-START*/
 function init(){
-  $('pMinus').addEventListener('click',function(){S.players=Math.max(1,S.players-1);refreshStart()});
-  $('pPlus').addEventListener('click',function(){S.players=Math.min(4,S.players+1);refreshStart()});
-  $('bMinus').addEventListener('click',function(){S.bots=Math.max(0,S.bots-1);refreshStart()});
-  $('bPlus').addEventListener('click',function(){S.bots=Math.min(3,S.bots+1);refreshStart()});
-  $('sMinus').addEventListener('click',function(){S.size=Math.max(7,S.size-1);refreshStart()});
-  $('sPlus').addEventListener('click',function(){S.size=Math.min(30,S.size+1);refreshStart()});
-  $('btnStart').addEventListener('click',function(){
-    const players=[];
-    for(let i=0;i<S.players;i++)players.push({name:'Игрок '+(i+1),bot:false});
-    for(let i=0;i<S.bots;i++)players.push({name:'Бот '+(i+1),bot:true});
-    G=newGame({size:S.size,hand:S.hand,players:players});
-    mode='hot';show('scrGame');beginTurnUI();
-  });
-  $('btnOnline').addEventListener('click',function(){show('scrOnline')});
-  $('btnBackOnline').addEventListener('click',function(){show('scrStart')});
-  $('btnCreate').addEventListener('click',netCreate);
-  $('btnJoin').addEventListener('click',netJoin);
-  $('btnLobbyLeave').addEventListener('click',netLeave);
-  $('btnLobbyStart').addEventListener('click',netStartGame);
-  $('lbMinus').addEventListener('click',function(){if(NET.lobby){NET.lobby.bots=Math.max(0,NET.lobby.bots-1);netSendLobby();renderLobby()}});
-  $('lbPlus').addEventListener('click',function(){if(NET.lobby){if(NET.lobby.list.length+NET.lobby.bots<4){NET.lobby.bots++;netSendLobby();renderLobby()}}});
-  $('lsMinus').addEventListener('click',function(){if(NET.lobby){NET.lobby.size=Math.max(7,NET.lobby.size-1);netSendLobby();refreshLobbySegs()}});
-  $('lsPlus').addEventListener('click',function(){if(NET.lobby){NET.lobby.size=Math.min(30,NET.lobby.size+1);netSendLobby();refreshLobbySegs()}});
-  $('btnShare').addEventListener('click',function(){
-    const txt='Вступай в комнату '+NET.code+' — открой '+location.pathname+' и введи код';
-    if(navigator.share)navigator.share({text:txt}).catch(function(){});
-  });
-  $('btnShowHand').addEventListener('click',function(){ovHide('ovPass')});
-  $('btnCommit').addEventListener('click',onCommit);
-  $('btnClear').addEventListener('click',onClear);
-  $('btnExchange').addEventListener('click',onExchange);
-  $('btnExchGo').addEventListener('click',doExchange);
-  $('btnExchCancel').addEventListener('click',function(){exchSel=[];ovHide('ovExch')});
-  $('btnFit').addEventListener('click',function(){fitMode=!fitMode;$('btnFit').textContent=fitMode?'Крупно':'⛶ Вся доска';render()});
-  $('btnPass').addEventListener('click',onPass);
-  $('btnNew').addEventListener('click',onNew);
-  $('btnAgain').addEventListener('click',onNew);
-  $('jokerCancel').addEventListener('click',function(){pendingJoker=null;ovHide('ovJoker')});
-  $('btnResume').addEventListener('click',tryResume);
-  try{
-    const raw=localStorage.getItem('erudit-save');
-    if(raw){const d=JSON.parse(raw);if(d&&d.g&&!d.g.over)$('btnResume').style.display='block'}
-  }catch(e){}
-  loadDict().then(function(){
-    $('dictWarn').style.display=DICT.size?'none':'block';
-    $('dictWarn').textContent=DICT.size?('Словарь загружен: '+DICT.size+' слов'):'Файл words.txt не найден — слова не проверяются, боты играют по встроенному словарю. Положи words.txt рядом с игрой, чтобы включить строгую проверку.';
-  });
-  refreshStart();
+  try {
+    $('pMinus').addEventListener('click',function(){S.players=Math.max(1,S.players-1);refreshStart()});
+    $('pPlus').addEventListener('click',function(){S.players=Math.min(4,S.players+1);refreshStart()});
+    $('bMinus').addEventListener('click',function(){S.bots=Math.max(0,S.bots-1);refreshStart()});
+    $('bPlus').addEventListener('click',function(){S.bots=Math.min(3,S.bots+1);refreshStart()});
+    $('sMinus').addEventListener('click',function(){S.size=Math.max(7,S.size-1);refreshStart()});
+    $('sPlus').addEventListener('click',function(){S.size=Math.min(30,S.size+1);refreshStart()});
+    $('btnStart').addEventListener('click',function(){
+      const players=[];
+      for(let i=0;i<S.players;i++)players.push({name:'Игрок '+(i+1),bot:false});
+      for(let i=0;i<S.bots;i++)players.push({name:'Бот '+(i+1),bot:true});
+      G=newGame({size:S.size,hand:S.hand,players:players});
+      mode='hot';show('scrGame');beginTurnUI();
+    });
+    $('btnOnline').addEventListener('click',function(){show('scrOnline')});
+    $('btnBackOnline').addEventListener('click',function(){show('scrStart')});
+    $('btnCreate').addEventListener('click',netCreate);
+    $('btnJoin').addEventListener('click',netJoin);
+    $('btnLobbyLeave').addEventListener('click',netLeave);
+    $('btnLobbyStart').addEventListener('click',netStartGame);
+    $('lbMinus').addEventListener('click',function(){if(NET.lobby){NET.lobby.bots=Math.max(0,NET.lobby.bots-1);netSendLobby();renderLobby()}});
+    $('lbPlus').addEventListener('click',function(){if(NET.lobby){if(NET.lobby.list.length+NET.lobby.bots<4){NET.lobby.bots++;netSendLobby();renderLobby()}}});
+    $('lsMinus').addEventListener('click',function(){if(NET.lobby){NET.lobby.size=Math.max(7,NET.lobby.size-1);netSendLobby();refreshLobbySegs()}});
+    $('lsPlus').addEventListener('click',function(){if(NET.lobby){NET.lobby.size=Math.min(30,NET.lobby.size+1);netSendLobby();refreshLobbySegs()}});
+    $('btnShare').addEventListener('click',function(){
+      const txt='Вступай в комнату '+NET.code+' — открой '+location.pathname+' и введи код';
+      if(navigator.share)navigator.share({text:txt}).catch(function(){});
+    });
+    $('btnShowHand').addEventListener('click',function(){ovHide('ovPass')});
+    $('btnCommit').addEventListener('click',onCommit);
+    $('btnClear').addEventListener('click',onClear);
+    $('btnExchange').addEventListener('click',onExchange);
+    $('btnExchGo').addEventListener('click',doExchange);
+    $('btnExchCancel').addEventListener('click',function(){exchSel=[];ovHide('ovExch')});
+    $('btnFit').addEventListener('click',function(){fitMode=!fitMode;$('btnFit').textContent=fitMode?'Крупно':'⛶ Вся доска';render()});
+    $('btnPass').addEventListener('click',onPass);
+    $('btnNew').addEventListener('click',onNew);
+    $('btnAgain').addEventListener('click',onNew);
+    $('jokerCancel').addEventListener('click',function(){pendingJoker=null;ovHide('ovJoker')});
+    $('btnResume').addEventListener('click',tryResume);
+    try{
+      const raw=localStorage.getItem('erudit-save');
+      if(raw){const d=JSON.parse(raw);if(d&&d.g&&!d.g.over)$('btnResume').style.display='block'}
+    }catch(e){}
+    loadDict().then(function(){
+      $('dictWarn').style.display=DICT.size?'none':'block';
+      $('dictWarn').textContent=DICT.size?('Словарь загружен: '+DICT.size+' слов'):'Файл words.txt не найден — слова не проверяются, боты играют по встроенному словарю. Положи words.txt рядом с игрой, чтобы включить строгую проверку.';
+    });
+    refreshStart();
+  } catch (e) {
+    alert("Ошибка при инициализации: " + e.message);
+  }
 }
 if(typeof document!=='undefined')init();
 window.addEventListener('resize',function(){if(G)render();});
