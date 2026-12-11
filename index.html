@@ -191,7 +191,7 @@ h1{margin:8px 0 2px;text-align:center;font-size:30px;color:#8a5a33;letter-spacin
   <button id="jokerCancel" class="btn btn-ghost sm">Отмена</button>
 </div></div>
 
-<div class="ver" id="verBadge">Эрудит v0.3.1</div>
+<div class="ver" id="verBadge">Эрудит v0.3.2</div>
 
 <script>
 
@@ -443,7 +443,7 @@ function botPlay(st){
 function $(id){return document.getElementById(id)}
 const S={players:2,bots:0,size:15,hand:7,handTouched:false};
 let G=null,cur={sel:null,pls:[]},mode='off';
-let NET={room:null,isHost:false,strat:'torrent',code:'',name:'',peers:{},lobby:null,started:false};
+let NET={room:null,isHost:false,strat:'torrent',code:'',name:'',peers:{},lobby:null,started:false,lobbyReceived:false,lan:false};
 let pendingJoker=null;
 let exchSel=[],fitMode=false;
 
@@ -588,7 +588,7 @@ function renderButtons(){
 function canInput(){
   if(!G||G.over)return false;
   if(mode==='hot')return !G.players[G.turn].bot;
-  if(mode==='online-host')return !G.players[G.turn].bot;
+  if(mode==='online-host')return !G.players[G.turn].bot && G.players[G.turn].name===NET.name;
   if(mode==='online-guest')return G.players[G.turn].name===NET.name;
   return false;
 }
@@ -728,172 +728,301 @@ function tryResume(){
 /*UI-END*/
 
 /*NET-START*/
+const TRYSTERO_VERSION = '0.21.6';
+
 async function loadStrategy(strat){
-  const srcs=['https://esm.run/trystero@0.23.0/'+strat,'https://esm.sh/trystero@0.23.0/'+strat];
-  for(const u of srcs){
+  const srcs = [
+    'https://esm.run/trystero@' + TRYSTERO_VERSION + '/' + strat,
+    'https://esm.sh/trystero@'  + TRYSTERO_VERSION + '/' + strat,
+    'https://esm.run/trystero/' + strat,
+    'https://esm.sh/trystero/'  + strat
+  ];
+  for (const u of srcs){
     try{
-      const to=new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),12000));
-      const mod=await Promise.race([import(u),to]);
-      window.__trystero=mod;return true;
-    }catch(e){}
+      const to = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 15000));
+      const mod = await Promise.race([import(u), to]);
+      if (mod && mod.joinRoom){ window.__trystero = mod; return true; }
+    }catch(e){ /* пробуем следующий */ }
   }
   return false;
 }
-function netStatus(t){$('netStatus').textContent=t}
-function netSend(m){if(NET.sendMove)NET.sendMove(m)}
-function netSendState(){if(NET.sendState)NET.sendState(JSON.stringify(G))}
-function netSendLobby(){if(NET.sendLobby)NET.sendLobby(JSON.stringify(NET.lobby))}
+
+function netStatus(t){ $('netStatus').textContent = t; }
+function netSend(m){ if (NET.sendMove) NET.sendMove(m); }
+function netSendState(to){ if (NET.sendState) NET.sendState(JSON.stringify(G), to); }
+function netSendLobby(to){ if (NET.sendLobby) NET.sendLobby(JSON.stringify(NET.lobby), to); }
+
+async function makeTrysteroRoom(strat, code){
+  const res = window.__trystero.joinRoom({ appId: 'erudit-02' }, 'erudit-' + code);
+  if (res && typeof res.makeAction === 'function') return res;
+  return await res;
+}
 
 function renderLobby(){
-  $('lobbyCode').textContent=NET.code;
-  const ul=$('lobbyList');ul.innerHTML='';
-  NET.lobby.list.forEach(function(p){
-    const li=document.createElement('li');
-    li.innerHTML='<span>'+p.name+'</span><span>'+(NET.isHost&&p.name!==NET.name?'':'')+'</span>';
+  $('lobbyCode').textContent = NET.code;
+  const ul = $('lobbyList'); ul.innerHTML = '';
+  const L = NET.lobby;
+
+  L.list.forEach(function(p){
+    const li = document.createElement('li');
+    const mark = (p.name === NET.name) ? ' (ты)' : '';
+    const role = p.bot ? 'бот' : '';
+    li.innerHTML = '<span>' + p.name + mark + '</span><span>' + role + '</span>';
     ul.appendChild(li);
   });
-  NET.lobby.list.forEach(function(p){if(p.bot){const li=document.createElement('li');li.innerHTML='<span>'+p.name+'</span>';ul.appendChild(li)}});
-  const cnt=NET.lobby.list.length+NET.lobby.bots;
-  $('lobbyHint').textContent=NET.isHost?('Игроков: '+cnt+'. Настрой доску и начинай.'):'Ждём, когда хост начнёт игру…';
-  $('lobbyCfg').style.display=NET.isHost?'block':'none';
-  $('btnLobbyStart').style.display=NET.isHost?'block':'none';
+  for (let i = 0; i < L.bots; i++){
+    const li = document.createElement('li');
+    li.innerHTML = '<span>Бот ' + (i + 1) + '</span><span>бот</span>';
+    ul.appendChild(li);
+  }
+
+  const cnt = L.list.length + L.bots;
+  $('lobbyHint').textContent = NET.isHost
+    ? ('Игроков: ' + cnt + '. Настрой доску и начинай.')
+    : 'Ждём, когда хост начнёт игру…';
+  $('lobbyCfg').style.display = NET.isHost ? 'block' : 'none';
+  $('btnLobbyStart').style.display = NET.isHost ? 'block' : 'none';
   refreshLobbySegs();
 }
+
 function netBindHost(){
-  const room=NET.room;
-  const [sendHello,onHello]=room.makeAction('hl');
-  const [sendLobby,onLobby]=room.makeAction('lb');
-  const [sendState,onState]=room.makeAction('st');
-  const [sendMove,onMove]=room.makeAction('mv');
-  NET.sendLobby=function(d){sendLobby(d)};
-  NET.sendState=function(d){sendState(d)};
-  NET.sendMove=null;
-  onHello(function(data,pid){
-    if(!data||!data.name)return;
-    NET.peers[pid]=data.name;
-    const exists=NET.lobby.list.some(function(p){return p.name===data.name});
-    if(!exists&&NET.lobby.list.length+NET.lobby.bots<4)NET.lobby.list.push({name:data.name,bot:false});
-    netSendLobby();renderLobby();
-    if(NET.started&&G)sendState(JSON.stringify(G),pid);
-  });
-  onMove(function(data,pid){
-    if(!G||G.over)return;
-    if(!data||data.name===undefined)return;
-    const pi=G.players.findIndex(function(p){return p.name===data.name&&!p.bot});
-    if(pi<0||pi!==G.turn)return;
-    if(data.type==='pass'){doPass(G);afterChange()}
-    else if(data.type==='exchange'&&Array.isArray(data.letters)){
-      const letters=data.letters;
-      const rack=G.players[G.turn].rack;
-      for(const L of letters){
-        const idx=rack.findIndex(function(t){return t.l===L});
-        if(idx<0)continue;
-        const t=rack[idx];t.ch=null;
-        rack.splice(idx,1);G.bag.push(L);
-      }
-      shuffle(G.bag);drawRack(G,G.turn);
-      G.passes++;
-      G.log.unshift(G.players[G.turn].name+': обмен '+letters.length+' букв');
-      if(G.log.length>8)G.log.length=8;
-      if(G.passes>=6){endGame(G);afterChange();return}
-      G.turn=(G.turn+1)%G.players.length;
-      afterChange();
+  const room = NET.room;
+  const [sendHello, onHello] = room.makeAction('hl');
+  const [sendLobby, onLobby] = room.makeAction('lb');
+  const [sendState, onState] = room.makeAction('st');
+  const [sendMove,  onMove ] = room.makeAction('mv');
+
+  NET.sendLobby = function(d, to){ try{ sendLobby(d, to); }catch(e){} };
+  NET.sendState = function(d, to){ try{ sendState(d, to); }catch(e){} };
+  NET.sendMove  = null;
+
+  function addPeer(pid, name){
+    if (!name) return;
+    NET.peers[pid] = name;
+    const existing = NET.lobby.list.find(function(p){ return p.name === name; });
+    if (existing) existing.bot = false;
+    else if (NET.lobby.list.length + NET.lobby.bots < 4)
+      NET.lobby.list.push({ name: name, bot: false });
+    if (G){
+      const gp = G.players.find(function(x){ return x.name === name; });
+      if (gp) gp.bot = false;
     }
-    else if(data.type==='commit'){
-      const pls=data.pls.map(function(p){return{r:p.r,c:p.c,tile:{l:p.l,v:p.v,ch:p.ch}}});
-      const val=validate(G,pls);
-      if(val.ok){commit(G,G.turn,pls,val);afterChange()}
+    netSendLobby(pid);
+    renderLobby();
+  }
+
+  onHello(function(data, pid){ if (data && data.name) addPeer(pid, data.name); });
+
+  room.onPeerJoin(function(pid){
+    setTimeout(function(){
+      try{ sendLobby(JSON.stringify(NET.lobby), pid); }catch(e){}
+      if (NET.started && G) try{ sendState(JSON.stringify(G), pid); }catch(e){}
+    }, 300);
+  });
+
+  onMove(function(data, pid){
+    if (!G || G.over || !data || typeof data.name !== 'string') return;
+    const pi = G.players.findIndex(function(p){ return p.name === data.name && !p.bot; });
+    if (pi < 0 || pi !== G.turn) return;
+
+    if (data.type === 'pass'){ doPass(G); afterChange(); return; }
+
+    if (data.type === 'exchange' && Array.isArray(data.letters)){
+      const rack = G.players[G.turn].rack;
+      for (const L of data.letters){
+        const idx = rack.findIndex(function(t){ return t.l === L; });
+        if (idx < 0) continue;
+        const t = rack[idx]; t.ch = null;
+        rack.splice(idx, 1); G.bag.push(L);
+      }
+      shuffle(G.bag); drawRack(G, G.turn); G.passes++;
+      G.log.unshift(G.players[G.turn].name + ': обмен ' + data.letters.length + ' букв');
+      if (G.log.length > 8) G.log.length = 8;
+      if (G.passes >= 6){ endGame(G); afterChange(); return; }
+      G.turn = (G.turn + 1) % G.players.length;
+      afterChange();
+      return;
+    }
+
+    if (data.type === 'commit' && Array.isArray(data.pls)){
+      const pls = data.pls.map(function(p){
+        return { r:p.r, c:p.c, tile:{ l:p.l, v:p.v, ch:p.ch || null } };
+      });
+      const val = validate(G, pls);
+      if (val.ok){ commit(G, G.turn, pls, val); afterChange(); }
       else netSendState();
     }
   });
-  room.onPeerJoin(function(pid){});
+
   room.onPeerLeave(function(pid){
-    const nm=NET.peers[pid];
-    if(!nm)return;
-    const p=G?G.players.find(function(x){return x.name===nm&&!x.bot}):null;
-    if(p){p.bot=true;const lp=NET.lobby.list.find(function(x){return x.name===nm});if(lp)lp.bot=true;netSendLobby()}
-    if(G&&!G.over&&G.players[G.turn].bot){netSendState();setTimeout(botStep,700)}
+    const nm = NET.peers[pid];
+    if (!nm) return;
+    delete NET.peers[pid];
+    const lp = NET.lobby.list.find(function(x){ return x.name === nm; });
+    if (lp) lp.bot = true;
+    if (G){
+      const p = G.players.find(function(x){ return x.name === nm && !x.bot; });
+      if (p) p.bot = true;
+    }
+    netSendLobby(); renderLobby();
+    if (G && !G.over && G.players[G.turn].bot) setTimeout(botStep, 700);
   });
 }
+
+function waitLobby(sec){
+  return new Promise(function(res){
+    const t0 = Date.now();
+    const iv = setInterval(function(){
+      if (NET.lobbyReceived || NET.started){ clearInterval(iv); res(true); return; }
+      if (Date.now() - t0 > sec * 1000){ clearInterval(iv); res(false); }
+    }, 200);
+  });
+}
+
 function netBindGuest(){
-  const room=NET.room;
-  const [sendHello,onHello]=room.makeAction('hl');
-  const [sendLobby,onLobby]=room.makeAction('lb');
-  const [sendState,onState]=room.makeAction('st');
-  const [sendMove,onMove]=room.makeAction('mv');
-  NET.sendMove=function(d){sendMove(d)};
+  const room = NET.room;
+  const [sendHello, onHello] = room.makeAction('hl');
+  const [sendLobby, onLobby] = room.makeAction('lb');
+  const [sendState, onState] = room.makeAction('st');
+  const [sendMove,  onMove ] = room.makeAction('mv');
+
+  NET.sendMove = function(d){ try{ sendMove(d); }catch(e){} };
+
+  const hello = function(){ try{ sendHello({ name: NET.name }); }catch(e){} };
+
   onLobby(function(data){
-    try{NET.lobby=JSON.parse(data)}catch(e){return}
-    show('scrLobby');renderLobby();
+    try{ NET.lobby = JSON.parse(data); }catch(e){ return; }
+    NET.lobbyReceived = true;
+    if (!NET.started){ show('scrLobby'); renderLobby(); }
   });
+
   onState(function(data){
-    try{G=JSON.parse(data)}catch(e){return}
-    NET.started=true;mode='online-guest';
-    cur={sel:null,pls:[]};
-    show('scrGame');render();
-    if(G.over)showOver();
+    try{ G = JSON.parse(data); }catch(e){ return; }
+    NET.started = true;
+    mode = 'online-guest';
+    cur = { sel: null, pls: [] };
+    show('scrGame'); render();
+    if (G.over) showOver();
   });
-  sendHello({name:NET.name});
+
+  if (typeof room.onPeerJoin === 'function') room.onPeerJoin(function(){ hello(); });
+
+  hello();
+  let tries = 0;
+  const iv = setInterval(function(){
+    if (NET.lobbyReceived || NET.started || tries++ > 20){ clearInterval(iv); return; }
+    hello();
+  }, 1000);
 }
+
 async function netCreate(){
-  NET.name=($('inName').value.trim()||'Игрок').slice(0,12);
-  NET.strat=$('selStrat').value;
-  NET.code=String(Math.floor(10000+Math.random()*90000));
-  NET.isHost=true;NET.started=false;
-  NET.lan=(($('selMode')||{}).value==='lan');
-  if(NET.lan){NET.room=lanHostRoom();netBindHost();netStatus('LAN-комната создана — жми «LAN: новое приглашение»');show('scrLobby');renderLobby();return}
-  netStatus('Подключаюсь…');
-  const ok=await loadStrategy(NET.strat);
-  if(!ok){netStatus('Не удалось загрузить сетевую библиотеку. Проверь интернет или смени сеть.');return}
-  NET.room=window.__trystero.joinRoom({appId:'erudit-02'},'erudit-'+NET.code);
-  NET.lobby={list:[{name:NET.name,bot:false}],bots:0,size:S.size,hand:S.hand};
-  netBindHost();
-  if(!NET.hbTimer)NET.hbTimer=setInterval(function(){if(NET.isHost){if(NET.started&&G)netSendState();else netSendLobby()}},10000);
-  netStatus('Комната создана');show('scrLobby');renderLobby();
-}
-async function netJoin(){
-  const code=$('inCode').value.trim();
-  if(!/^\d{5}$/.test(code)){netStatus('Код — 5 цифр');return}
-  NET.name=($('inName').value.trim()||'Игрок').slice(0,12);
-  NET.code=code;NET.isHost=false;NET.started=false;
-  NET.lan=(($('selMode')||{}).value==='lan');
-  if(NET.lan){NET.room=lanGuestRoom();netBindGuest();lanShowJoin();return}
-  netStatus('Подключаюсь…');
-  const prefs=[];const first=($('selStrat')||{}).value;
-  if(first)prefs.push(first);
-  ['nostr','mqtt','torrent'].forEach(function(s){if(prefs.indexOf(s)<0)prefs.push(s)});
-  const names={nostr:'Nostr-релеи',mqtt:'MQTT-брокеры',torrent:'BitTorrent-трекеры'};
-  for(let i=0;i<prefs.length;i++){
-    const s=prefs[i];
-    netStatus('Ищу комнату '+(i+1)+' из '+prefs.length+': '+(names[s]||s)+'…');
-    if(!await loadStrategy(s))continue;
-    try{
-      NET.room=window.__trystero.joinRoom({appId:'erudit-02'},'erudit-'+code);
-      netBindGuest();
-      await waitStarted(15);
-      if(NET.started)return;
-      try{NET.room.leave()}catch(e){}
-    }catch(e){}
+  NET.name = ($('inName').value.trim() || 'Игрок').slice(0, 12);
+  NET.strat = $('selStrat').value;
+  NET.code = String(Math.floor(10000 + Math.random() * 90000));
+  NET.isHost = true;
+  NET.started = false;
+  NET.lobbyReceived = false;
+  NET.peers = {};
+  NET.lan = (($('selMode') || {}).value === 'lan');
+
+  NET.lobby = { list: [{ name: NET.name, bot: false }], bots: 0, size: S.size, hand: S.hand };
+
+  if (NET.lan){
+    NET.room = lanHostRoom();
+    netBindHost();
+    netStatus('LAN-комната создана — нажми «LAN: новое приглашение»');
+    show('scrLobby'); renderLobby();
+    return;
   }
-  netStatus('Комната не отвечает. Проверь код и версию игры у хоста (должна совпадать), или создай LAN-партию.');
+
+  netStatus('Подключаюсь…');
+  const ok = await loadStrategy(NET.strat);
+  if (!ok){ netStatus('Не удалось загрузить сетевую библиотеку. Проверь интернет или смени сеть.'); return; }
+
+  try{
+    NET.room = await makeTrysteroRoom(NET.strat, NET.code);
+  }catch(e){ netStatus('Ошибка подключения: ' + e.message); return; }
+
+  netBindHost();
+
+  if (!NET.hbTimer) NET.hbTimer = setInterval(function(){
+    if (NET.isHost && NET.room){
+      if (NET.started && G) netSendState(); else netSendLobby();
+    }
+  }, 8000);
+
+  netStatus('Комната создана');
+  show('scrLobby'); renderLobby();
 }
-function waitStarted(sec){return new Promise(function(res){const t0=Date.now();const iv=setInterval(function(){if(NET.started||Date.now()-t0>sec*1000){clearInterval(iv);res()}},300)})}
+
+async function netJoin(){
+  const code = $('inCode').value.trim();
+  if (!/^\d{5}$/.test(code)){ netStatus('Код — 5 цифр'); return; }
+
+  NET.name = ($('inName').value.trim() || 'Игрок').slice(0, 12);
+  NET.code = code;
+  NET.isHost = false;
+  NET.started = false;
+  NET.lobbyReceived = false;
+  NET.peers = {};
+  NET.lan = (($('selMode') || {}).value === 'lan');
+
+  if (NET.lan){
+    NET.room = lanGuestRoom();
+    netBindGuest();
+    lanShowJoin();
+    return;
+  }
+
+  netStatus('Подключаюсь…');
+  const prefs = [];
+  const first = $('selStrat').value;
+  if (first) prefs.push(first);
+  ['nostr', 'mqtt', 'torrent'].forEach(function(s){ if (prefs.indexOf(s) < 0) prefs.push(s); });
+  const names = { nostr:'Nostr-релеи', mqtt:'MQTT-брокеры', torrent:'BitTorrent-трекеры' };
+
+  for (let i = 0; i < prefs.length; i++){
+    const s = prefs[i];
+    netStatus('Пробую ' + (names[s] || s) + ' (' + (i + 1) + '/' + prefs.length + ')…');
+    if (!await loadStrategy(s)) continue;
+
+    try{
+      NET.room = await makeTrysteroRoom(s, code);
+      netBindGuest();
+
+      const got = await waitLobby(20);
+      if (got){
+        netStatus('Подключено. Ждём старта игры…');
+        return;
+      }
+      try{ NET.room.leave(); }catch(e){}
+      NET.room = null;
+    }catch(e){ /* пробуем следующую сеть */ }
+  }
+  netStatus('Комната не отвечает. Проверь код, версию игры у хоста и сеть.');
+}
+
 function netLeave(){
-  if(NET.room)try{NET.room.leave()}catch(e){}
-  NET.room=null;NET.started=false;G=null;mode='off';
-  if(NET.hbTimer){clearInterval(NET.hbTimer);NET.hbTimer=null}
+  if (NET.room) try{ NET.room.leave(); }catch(e){}
+  NET.room = null; NET.started = false; NET.lobbyReceived = false; G = null; mode = 'off';
+  if (NET.hbTimer){ clearInterval(NET.hbTimer); NET.hbTimer = null; }
   show('scrOnline');
 }
+
 function netStartGame(){
-  const players=NET.lobby.list.map(function(p){return{name:p.name,bot:false}});
-  for(let i=0;i<NET.lobby.bots;i++)players.push({name:'Бот '+(i+1),bot:true});
-  const cfg={size:NET.lobby.size,hand:NET.lobby.hand,players:players};
-  G=newGame(cfg);
-  NET.started=true;mode='online-host';
+  if (!NET.isHost) return;
+  const players = NET.lobby.list.map(function(p){ return { name: p.name, bot: !!p.bot }; });
+  for (let i = 0; i < NET.lobby.bots; i++)
+    players.push({ name: 'Бот ' + (i + 1), bot: true });
+
+  G = newGame({ size: NET.lobby.size, hand: NET.lobby.hand, players: players });
+  NET.started = true;
+  mode = 'online-host';
+  cur = { sel: null, pls: [] };
   netSendState();
-  show('scrGame');beginTurnUI();
-  const p=G.players[G.turn];
-  if(p.bot)setTimeout(botStep,700);
+  show('scrGame');
+  beginTurnUI();
+  if (G.players[G.turn].bot) setTimeout(botStep, 700);
 }
 /*NET-END*/
 
@@ -1091,7 +1220,6 @@ function injectOnlineUI(){
   sm.addEventListener('change',upd);
   try{if(localStorage.getItem('erud_lan')==='1')sm.value='lan'}catch(e){}
   upd();
-  // кнопка LAN-приглашения в лобби
   const ls=$('btnLobbyStart');
   if(ls&&!$('btnLanInvite')){
     const b=document.createElement('button');b.id='btnLanInvite';b.className='btn';b.textContent='LAN: новое приглашение';
